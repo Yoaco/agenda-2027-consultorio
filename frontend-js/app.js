@@ -172,7 +172,12 @@ async function renderizarDisponibilidadDia(fecha) {
     return;
   }
 
-  
+  const descFeriado = obtenerFeriadoDeFecha(fecha);
+  if (descFeriado) {
+    info.textContent = `${franja.nombre} ${fecha} — FERIADO`;
+    grilla.innerHTML = `<div class="aviso-feriado">Día marcado como feriado (${escapeHtml(descFeriado)}). No se pueden agendar turnos.</div>`;
+    return;
+  }
 
   info.textContent = `${franja.nombre} ${fecha} — Atención de ${franja.inicio} a ${franja.fin} hs`;
 
@@ -355,6 +360,7 @@ document.getElementById("btnGuardarApi").addEventListener("click", async () => {
     await cargarCatalogos();
     await renderizarDisponibilidadDia(fechaActual);
     await cargarTurnos(document.getElementById("filtroFecha").value);
+    await cargarFeriados();
     mostrarEstado("Conectado y actualizado.");
   } catch (err) {
     mostrarEstado(err.message, true);
@@ -381,6 +387,12 @@ document.getElementById("formTurno").addEventListener("submit", async (e) => {
   };
 
   try {
+    const feriadoActual = obtenerFeriadoDeFecha(fechaElegida);
+    if (feriadoActual) {
+        mostrarEstado(`No se puede agendar: el ${fechaElegida} es feriado (${feriadoActual}).`, true);
+        return;
+    }
+
     const res = await fetch(`${getApiUrl()}/turnos`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -449,6 +461,43 @@ document.getElementById("btnAgregarObra").addEventListener("click", async () => 
   }
 });
 
+document.getElementById("btnAgregarFeriado").addEventListener("click", async () => {
+  const inputFechaF = document.getElementById("fechaFeriado");
+  const inputDescF = document.getElementById("descFeriado");
+  const fechaF = inputFechaF.value;
+  const descripcion = inputDescF.value.trim() || "Feriado";
+
+  if (!fechaF) {
+    mostrarEstado("Elegí una fecha de 2027 para marcar como feriado.", true);
+    return;
+  }
+
+  try {
+    const res = await fetch(`${getApiUrl()}/feriados`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fecha: fechaF, descripcion }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      mostrarEstado(data.detail || "No se pudo guardar el feriado.", true);
+      return;
+    }
+
+    inputDescF.value = "";
+    mostrarEstado(`Feriado guardado para el ${fechaF}.`);
+    await cargarFeriados();
+
+    const fechaForm = document.getElementById("fecha").value;
+    if (fechaForm === fechaF) {
+      await renderizarDisponibilidadDia(fechaForm);
+    }
+  } catch (err) {
+    mostrarEstado("Error de conexión al guardar el feriado.", true);
+  }
+});
+
+
 (async function iniciar() {
   setApiUrl(getApiUrl());
   actualizarCamposCobertura();
@@ -464,6 +513,7 @@ document.getElementById("btnAgregarObra").addEventListener("click", async () => 
     await cargarCatalogos();
     await renderizarDisponibilidadDia(fechaInicial);
     await cargarTurnos(fechaInicial);
+    await cargarFeriados();
   } catch (err) {
     mostrarEstado("Verificá que el servidor esté conectado.", true);
   }
