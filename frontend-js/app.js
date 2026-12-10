@@ -48,6 +48,14 @@ async function cargarCatalogos() {
   }
 }
 
+function escapeHtml(valor) {
+  return String(valor ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
 async function cargarTurnos(fecha = "") {
   const url = fecha
     ? `${getApiUrl()}/turnos?fecha=${encodeURIComponent(fecha)}`
@@ -56,33 +64,53 @@ async function cargarTurnos(fecha = "") {
   if (!res.ok) throw new Error("No se pudieron cargar los turnos.");
   const data = await res.json();
 
-  const contenedor = document.getElementById("listaTurnos");
-  const turnos = data.turnos || [];
+  const tbody = document.getElementById("listaTurnos");
+  const subtitulo = document.getElementById("subtituloTurnosDia");
+  const turnos = [...(data.turnos || [])].sort((a, b) =>
+    String(a.hora || "").localeCompare(String(b.hora || ""))
+  );
+
+  subtitulo.textContent = fecha
+    ? `Turnos ocupados el ${fecha} (${turnos.length})`
+    : `Mostrando todos los turnos cargados (${turnos.length})`;
 
   if (turnos.length === 0) {
-    contenedor.innerHTML = "<p>No hay turnos cargados para mostrar.</p>";
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="7">${fecha ? `No hay turnos agendados para el ${escapeHtml(fecha)}.` : "No hay turnos cargados para mostrar."}</td>
+      </tr>
+    `;
     return;
   }
 
-  contenedor.innerHTML = turnos.map((t) => {
-    const motivo = t.motivos_consulta?.nombre || "Sin especificar";
-    const cobertura = t.es_particular
-      ? "Particular"
-      : `${t.obras_sociales?.nombre || "Obra social"}${t.numero_afiliado ? ` (Afiliado: ${t.numero_afiliado})` : ""}`;
-    const horaCorta = String(t.hora || "").slice(0, 5);
+  tbody.innerHTML = turnos.map((t) => {
+    const motivo = escapeHtml(t.motivos_consulta?.nombre || "Sin especificar");
+    const horaCorta = escapeHtml(String(t.hora || "").slice(0, 5));
+    const coberturaTexto = t.es_particular
+      ? `<span class="badge-particular">Particular</span>`
+      : `<span class="badge-obra">${escapeHtml(t.obras_sociales?.nombre || "Obra social")}</span>${t.numero_afiliado ? `<br /><small>Af.: ${escapeHtml(t.numero_afiliado)}</small>` : ""}`;
 
     return `
-      <div class="turno-item">
-        <strong>${t.fecha} — ${horaCorta} hs</strong> | <strong>${t.paciente_nombre}</strong><br />
-        <span>Motivo: ${motivo} | Cobertura: ${cobertura}</span>
-        ${t.paciente_telefono ? `<br /><small>Tel: ${t.paciente_telefono}</small>` : ""}
-        ${t.observaciones ? `<br /><small>Obs: ${t.observaciones}</small>` : ""}
-      </div>
+      <tr>
+        <td>${escapeHtml(t.fecha)}</td>
+        <td><strong>${horaCorta} hs</strong></td>
+        <td><strong>${escapeHtml(t.paciente_nombre)}</strong></td>
+        <td>${motivo}</td>
+        <td>${coberturaTexto}</td>
+        <td>${escapeHtml(t.paciente_telefono || "-")}</td>
+        <td>${escapeHtml(t.observaciones || "-")}</td>
+      </tr>
     `;
   }).join("");
 }
 
 document.getElementById("coberturaTipo").addEventListener("change", actualizarCamposCobertura);
+
+document.getElementById("fecha").addEventListener("change", (e) => {
+  const fechaElegida = e.target.value;
+  document.getElementById("filtroFecha").value = fechaElegida;
+  cargarTurnos(fechaElegida).catch((err) => mostrarEstado(err.message, true));
+});
 
 document.getElementById("btnGuardarApi").addEventListener("click", async () => {
   setApiUrl(document.getElementById("apiUrlInput").value);

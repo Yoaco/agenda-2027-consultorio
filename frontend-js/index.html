@@ -79,15 +79,34 @@
     </section>
 
     <section class="card">
-      <div class="section-header">
-        <h2>Turnos agendados</h2>
-        <div class="filter-group">
-          <input id="filtroFecha" type="date" min="2027-01-01" max="2027-12-31" />
-          <button id="btnFiltrar" type="button">Filtrar</button>
-          <button id="btnVerTodos" type="button" class="btn-secondary">Ver todos</button>
+        <div class="section-header">
+            <div>
+                <h2 id="tituloTurnosDia">Turnos agendados</h2>
+                <small id="subtituloTurnosDia" class="subtitle-dark">Mostrando todos los turnos cargados</small>
+            </div>
+            <div class="filter-group">
+                <input id="filtroFecha" type="date" min="2027-01-01" max="2027-12-31" />
+                <button id="btnFiltrar" type="button">Filtrar</button>
+                <button id="btnVerTodos" type="button" class="btn-secondary">Ver todos</button>
+            </div>
         </div>
-      </div>
-      <div id="listaTurnos" class="turnos-list"></div>
+
+        <div class="table-responsive">
+            <table class="turnos-table">
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Hora</th>
+                        <th>Paciente</th>
+                        <th>Motivo</th>
+                        <th>Cobertura</th>
+                        <th>Teléfono</th>
+                        <th>Observaciones</th>
+                    </tr>
+                </thead>
+                <tbody id="listaTurnos"></tbody>
+            </table>
+        </div>
     </section>
 
     <section class="card config-grid">
