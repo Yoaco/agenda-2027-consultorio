@@ -112,3 +112,10 @@ def crear_turno(turno: TurnoNuevo):
     }
     insertado = supabase.table("turnos").insert(payload).execute()
     return {"ok": True, "turno": insertado.data[0]}
+
+@app.delete("/turnos/{turno_id}")
+def cancelar_turno(turno_id: int):
+    res = supabase.table("turnos").delete().eq("id", turno_id).execute()
+    if not res.data:
+        raise HTTPException(status_code=404, detail="No se encontró el turno a cancelar.")
+    return {"ok": True, "mensaje": "Turno cancelado correctamente."}

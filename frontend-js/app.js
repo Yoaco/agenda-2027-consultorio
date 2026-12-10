@@ -1,5 +1,14 @@
 const STORAGE_KEY_API = "agenda_2027_api_url";
 
+// Horarios de atención 2027 (0=Dom, 1=Lun, 2=Mar, 3=Mié, 4=Jue, 5=Vie, 6=Sáb)
+const HORARIOS_ATENCION = {
+  1: { nombre: "Lunes", inicio: "07:30", fin: "12:00" },
+  2: { nombre: "Martes", inicio: "15:00", fin: "18:00" },
+  3: { nombre: "Miércoles", inicio: "07:30", fin: "12:00" },
+  4: { nombre: "Jueves", inicio: "15:00", fin: "18:00" },
+  5: { nombre: "Viernes", inicio: "16:00", fin: "19:30" },
+};
+
 function getApiUrl() {
   return localStorage.getItem(STORAGE_KEY_API) || "http://127.0.0.1:8000";
 }
@@ -16,11 +25,101 @@ function mostrarEstado(texto, esError = false) {
   el.style.color = esError ? "#dc2626" : "#15803d";
 }
 
+function escapeHtml(valor) {
+  return String(valor ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function aMinutos(hhmm) {
+  const [h, m] = hhmm.split(":").map(Number);
+  return h * 60 + m;
+}
+
+function aHoraTexto(minutos) {
+  const h = String(Math.floor(minutos / 60)).padStart(2, "0");
+  const m = String(minutos % 60).padStart(2, "0");
+  return `${h}:${m}`;
+}
+
+function generarBloques(inicio, fin, paso = 30) {
+  const bloques = [];
+  for (let min = aMinutos(inicio); min + paso <= aMinutos(fin); min += paso) {
+    bloques.push(aHoraTexto(min));
+  }
+  return bloques;
+}
+
 function actualizarCamposCobertura() {
   const tipo = document.getElementById("coberturaTipo").value;
   const esParticular = tipo === "particular";
   document.getElementById("campoObraSocial").style.display = esParticular ? "none" : "block";
   document.getElementById("campoAfiliado").style.display = esParticular ? "none" : "block";
+}
+
+async function renderizarDisponibilidadDia(fecha) {
+  const grilla = document.getElementById("grillaHorarios");
+  const info = document.getElementById("infoHorarioDia");
+
+  if (!fecha) {
+    info.textContent = "Seleccioná una fecha para ver disponibilidad.";
+    grilla.innerHTML = "";
+    return;
+  }
+
+  const [anio, mes, dia] = fecha.split("-").map(Number);
+  const diaSemana = new Date(anio, mes - 1, dia).getDay();
+  const franja = HORARIOS_ATENCION[diaSemana];
+
+  if (!franja) {
+    info.textContent = `El ${fecha} es fin de semana: el consultorio no atiende.`;
+    grilla.innerHTML = "";
+    return;
+  }
+
+  info.textContent = `${franja.nombre} ${fecha} — Atención de ${franja.inicio} a ${franja.fin} hs`;
+
+  const res = await fetch(`${getApiUrl()}/turnos?fecha=${encodeURIComponent(fecha)}`);
+  const data = res.ok ? await res.json() : { turnos: [] };
+  const ocupadosMap = new Map();
+
+  for (const t of data.turnos || []) {
+    const horaCorta = String(t.hora || "").slice(0, 5);
+    ocupadosMap.set(horaCorta, t.paciente_nombre);
+  }
+
+  const bloques = generarBloques(franja.inicio, franja.fin, 30);
+  const horaActualInput = document.getElementById("hora").value;
+
+  grilla.innerHTML = bloques.map((hora) => {
+    const paciente = ocupadosMap.get(hora);
+    if (paciente) {
+      return `
+        <button type="button" class="slot-btn slot-ocupado" disabled title="Ocupado por ${escapeHtml(paciente)}">
+          ${hora} hs — Ocupado
+          <small>${escapeHtml(paciente)}</small>
+        </button>
+      `;
+    }
+    const seleccionado = hora === horaActualInput ? " slot-seleccionado" : "";
+    return `
+      <button type="button" class="slot-btn slot-libre${seleccionado}" data-hora="${hora}">
+        ${hora} hs — Libre
+      </button>
+    `;
+  }).join("");
+
+  grilla.querySelectorAll(".slot-libre").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const horaElegida = btn.getAttribute("data-hora");
+      document.getElementById("hora").value = horaElegida;
+      grilla.querySelectorAll(".slot-libre").forEach((b) => b.classList.remove("slot-seleccionado"));
+      btn.classList.add("slot-seleccionado");
+      mostrarEstado(`Horario ${horaElegida} hs seleccionado.`);
+    });
+  });
 }
 
 async function cargarCatalogos() {
@@ -48,12 +147,26 @@ async function cargarCatalogos() {
   }
 }
 
-function escapeHtml(valor) {
-  return String(valor ?? "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
+async function cancelarTurno(id, paciente, fecha, hora) {
+  const confirmado = window.confirm(`¿Cancelar el turno de ${paciente} el ${fecha} a las ${hora} hs?`);
+  if (!confirmado) return;
+
+  mostrarEstado("Cancelando turno...");
+  try {
+    const res = await fetch(`${getApiUrl()}/turnos/${id}`, { method: "DELETE" });
+    const data = await res.json();
+    if (!res.ok) {
+      mostrarEstado(data.detail || "No se pudo cancelar el turno.", true);
+      return;
+    }
+    mostrarEstado("Turno cancelado y horario liberado.");
+    const fechaForm = document.getElementById("fecha").value;
+    const filtro = document.getElementById("filtroFecha").value;
+    await renderizarDisponibilidadDia(fechaForm);
+    await cargarTurnos(filtro);
+  } catch (err) {
+    mostrarEstado("Error de conexión al cancelar el turno.", true);
+  }
 }
 
 async function cargarTurnos(fecha = "") {
@@ -67,7 +180,7 @@ async function cargarTurnos(fecha = "") {
   const tbody = document.getElementById("listaTurnos");
   const subtitulo = document.getElementById("subtituloTurnosDia");
   const turnos = [...(data.turnos || [])].sort((a, b) =>
-    String(a.hora || "").localeCompare(String(b.hora || ""))
+    `${a.fecha} ${a.hora}`.localeCompare(`${b.fecha} ${b.hora}`)
   );
 
   subtitulo.textContent = fecha
@@ -77,7 +190,7 @@ async function cargarTurnos(fecha = "") {
   if (turnos.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="7">${fecha ? `No hay turnos agendados para el ${escapeHtml(fecha)}.` : "No hay turnos cargados para mostrar."}</td>
+        <td colspan="8">${fecha ? `No hay turnos agendados para el ${escapeHtml(fecha)}.` : "No hay turnos cargados para mostrar."}</td>
       </tr>
     `;
     return;
@@ -99,23 +212,53 @@ async function cargarTurnos(fecha = "") {
         <td>${coberturaTexto}</td>
         <td>${escapeHtml(t.paciente_telefono || "-")}</td>
         <td>${escapeHtml(t.observaciones || "-")}</td>
+        <td>
+          <button
+            type="button"
+            class="btn-danger btn-cancelar-turno"
+            data-id="${t.id}"
+            data-paciente="${escapeHtml(t.paciente_nombre)}"
+            data-fecha="${escapeHtml(t.fecha)}"
+            data-hora="${horaCorta}"
+          >
+            Cancelar
+          </button>
+        </td>
       </tr>
     `;
   }).join("");
+
+  tbody.querySelectorAll(".btn-cancelar-turno").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      cancelarTurno(
+        btn.getAttribute("data-id"),
+        btn.getAttribute("data-paciente"),
+        btn.getAttribute("data-fecha"),
+        btn.getAttribute("data-hora")
+      );
+    });
+  });
 }
 
 document.getElementById("coberturaTipo").addEventListener("change", actualizarCamposCobertura);
 
-document.getElementById("fecha").addEventListener("change", (e) => {
+document.getElementById("fecha").addEventListener("change", async (e) => {
   const fechaElegida = e.target.value;
   document.getElementById("filtroFecha").value = fechaElegida;
-  cargarTurnos(fechaElegida).catch((err) => mostrarEstado(err.message, true));
+  try {
+    await renderizarDisponibilidadDia(fechaElegida);
+    await cargarTurnos(fechaElegida);
+  } catch (err) {
+    mostrarEstado(err.message, true);
+  }
 });
 
 document.getElementById("btnGuardarApi").addEventListener("click", async () => {
   setApiUrl(document.getElementById("apiUrlInput").value);
   try {
+    const fechaActual = document.getElementById("fecha").value;
     await cargarCatalogos();
+    await renderizarDisponibilidadDia(fechaActual);
     await cargarTurnos(document.getElementById("filtroFecha").value);
     mostrarEstado("Conectado y actualizado.");
   } catch (err) {
@@ -127,9 +270,10 @@ document.getElementById("formTurno").addEventListener("submit", async (e) => {
   e.preventDefault();
   mostrarEstado("Guardando turno...");
 
+  const fechaElegida = document.getElementById("fecha").value;
   const esParticular = document.getElementById("coberturaTipo").value === "particular";
   const payload = {
-    fecha: document.getElementById("fecha").value,
+    fecha: fechaElegida,
     hora: document.getElementById("hora").value,
     duracion_minutos: 30,
     paciente_nombre: document.getElementById("paciente_nombre").value.trim(),
@@ -158,7 +302,10 @@ document.getElementById("formTurno").addEventListener("submit", async (e) => {
     document.getElementById("numero_afiliado").value = "";
     document.getElementById("observaciones").value = "";
     mostrarEstado("Turno agendado correctamente.");
-    await cargarTurnos(document.getElementById("filtroFecha").value);
+
+    document.getElementById("filtroFecha").value = fechaElegida;
+    await renderizarDisponibilidadDia(fechaElegida);
+    await cargarTurnos(fechaElegida);
   } catch (err) {
     mostrarEstado("Error de conexión con el servidor.", true);
   }
@@ -211,9 +358,12 @@ document.getElementById("btnAgregarObra").addEventListener("click", async () => 
   setApiUrl(getApiUrl());
   actualizarCamposCobertura();
   try {
+    const fechaInicial = document.getElementById("fecha").value;
+    document.getElementById("filtroFecha").value = fechaInicial;
     await cargarCatalogos();
-    await cargarTurnos();
+    await renderizarDisponibilidadDia(fechaInicial);
+    await cargarTurnos(fechaInicial);
   } catch (err) {
-    mostrarEstado("Verificá que el servidor Python esté corriendo.", true);
+    mostrarEstado("Verificá que el servidor esté conectado.", true);
   }
 })();
