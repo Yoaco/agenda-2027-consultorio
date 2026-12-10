@@ -44,6 +44,38 @@ function aHoraTexto(minutos) {
   return `${h}:${m}`;
 }
 
+function formatearFechaISO(fechaObj) {
+  const y = fechaObj.getFullYear();
+  const m = String(fechaObj.getMonth() + 1).padStart(2, "0");
+  const d = String(fechaObj.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function obtenerFechaInicial2027() {
+  const hoy = new Date();
+  const anioMin = 2027;
+  const anioMax = 2027;
+
+  let candidata;
+  if (hoy.getFullYear() < anioMin) {
+    // Todavía no llegamos a 2027: arranca en enero de 2027
+    candidata = new Date(anioMin, 0, 1);
+  } else if (hoy.getFullYear() > anioMax) {
+    candidata = new Date(anioMax, 11, 31);
+  } else {
+    // Estamos en 2027: usa la fecha actual dentro de 2027
+    candidata = new Date(anioMax, hoy.getMonth(), hoy.getDate());
+  }
+
+  // Si cae en un día sin atención (ej. fin de semana), avanza al próximo día hábil dentro de 2027
+  const limiteFin2027 = new Date(anioMax, 11, 31);
+  while (candidata <= limiteFin2027 && !HORARIOS_ATENCION[candidata.getDay()]) {
+    candidata.setDate(candidata.getDate() + 1);
+  }
+
+  return formatearFechaISO(candidata);
+}
+
 function generarBloques(inicio, fin, paso = 30) {
   const bloques = [];
   for (let min = aMinutos(inicio); min + paso <= aMinutos(fin); min += paso) {
@@ -357,8 +389,14 @@ document.getElementById("btnAgregarObra").addEventListener("click", async () => 
 (async function iniciar() {
   setApiUrl(getApiUrl());
   actualizarCamposCobertura();
+
+  const inputFecha = document.getElementById("fecha");
+  if (!inputFecha.value) {
+    inputFecha.value = obtenerFechaInicial2027();
+  }
+
   try {
-    const fechaInicial = document.getElementById("fecha").value;
+    const fechaInicial = inputFecha.value;
     document.getElementById("filtroFecha").value = fechaInicial;
     await cargarCatalogos();
     await renderizarDisponibilidadDia(fechaInicial);
