@@ -3,10 +3,10 @@ const STORAGE_KEY_API = "agenda_2027_api_url";
 // Horarios de atención 2027 (0=Dom, 1=Lun, 2=Mar, 3=Mié, 4=Jue, 5=Vie, 6=Sáb)
 const HORARIOS_ATENCION = {
   1: { nombre: "Lunes", inicio: "07:30", fin: "12:00" },
-  2: { nombre: "Martes", inicio: "15:00", fin: "18:00" },
+  2: { nombre: "Martes", inicio: "15:00", fin: "19:30" },
   3: { nombre: "Miércoles", inicio: "07:30", fin: "12:00" },
-  4: { nombre: "Jueves", inicio: "15:00", fin: "18:00" },
-  5: { nombre: "Viernes", inicio: "16:00", fin: "19:30" },
+  4: { nombre: "Jueves", inicio: "15:00", fin: "19:30" },
+  5: { nombre: "Viernes", inicio: "15:00", fin: "19:30" },
 };
 
 function getApiUrl() {

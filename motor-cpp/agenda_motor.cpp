@@ -72,9 +72,9 @@ ResultadoValidacion AgendaMotor::validarTurno2027(
     if (dow == 1 || dow == 3) {
         dentro_franja = (inicio >= 7 * 60 + 30) && (fin <= 12 * 60);
     } else if (dow == 2 || dow == 4) {
-        dentro_franja = (inicio >= 15 * 60) && (fin <= 18 * 60);
+        dentro_franja = (inicio >= 15 * 60) && (fin <= 20 * 60);
     } else if (dow == 5) {
-        dentro_franja = (inicio >= 16 * 60) && (fin <= 19 * 60 + 30);
+        dentro_franja = (inicio >= 16 * 60) && (fin <= 20 * 60);
     } else {
         return { false, "El consultorio atiende de lunes a viernes." };
     }

@@ -26,9 +26,9 @@ def validar_turno_2027(fecha_str: str, hora_str: str, duracion_minutos: int, tur
     if dow in (0, 2):  # Lunes y Miercoles: 07:30 a 12:00
         dentro_franja = (inicio >= 7 * 60 + 30) and (fin <= 12 * 60)
     elif dow in (1, 3):  # Martes y Jueves: 15:00 a 18:00
-        dentro_franja = (inicio >= 15 * 60) and (fin <= 18 * 60)
+        dentro_franja = (inicio >= 15 * 60) and (fin <= 20 * 60)
     elif dow == 4:  # Viernes: 16:00 a 19:30
-        dentro_franja = (inicio >= 16 * 60) and (fin <= 19 * 60 + 30)
+        dentro_franja = (inicio >= 16 * 60) and (fin <= 20 * 60)
     else:
         return False, "El consultorio atiende de lunes a viernes."
 
