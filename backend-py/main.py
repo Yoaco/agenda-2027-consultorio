@@ -45,6 +45,9 @@ class TurnoNuevo(BaseModel):
 class CatalogoItem(BaseModel):
     nombre: str
 
+class FeriadoItem(BaseModel):
+    fecha: str
+    descripcion: str | None = "Feriado"
 
 @app.get("/")
 def inicio():
@@ -87,6 +90,13 @@ def listar_turnos(fecha: str | None = None):
 
 @app.post("/turnos")
 def crear_turno(turno: TurnoNuevo):
+    feriados_dia = supabase.table("feriados").select("descripcion").eq("fecha", turno.fecha).execute().data
+    if feriados_dia:
+        motivo_feriado = feriados_dia[0].get("descripcion") or "Feriado"
+        raise HTTPException(
+            status_code=400,
+            detail=f"No se pueden agendar turnos el {turno.fecha}: está marcado como feriado ({motivo_feriado})."
+        )
     existentes = supabase.table("turnos").select("fecha, hora").eq("fecha", turno.fecha).execute().data
     valido, mensaje = validar_turno_2027(
         turno.fecha,
@@ -112,6 +122,37 @@ def crear_turno(turno: TurnoNuevo):
     }
     insertado = supabase.table("turnos").insert(payload).execute()
     return {"ok": True, "turno": insertado.data[0]}
+
+@app.get("/feriados")
+def listar_feriados():
+    res = supabase.table("feriados").select("*").order("fecha").execute()
+    return {"feriados": res.data or []}
+
+
+@app.post("/feriados")
+def crear_feriado(item: FeriadoItem):
+    fecha_limpia = item.fecha.strip()
+    desc_limpia = (item.descripcion or "Feriado").strip() or "Feriado"
+    if not fecha_limpia.startswith("2027-"):
+        raise HTTPException(status_code=400, detail="Solo se pueden cargar feriados del año 2027.")
+
+    existente = supabase.table("feriados").select("id").eq("fecha", fecha_limpia).execute().data
+    if existente:
+        raise HTTPException(status_code=400, detail="Esa fecha ya está registrada como feriado.")
+
+    res = supabase.table("feriados").insert({
+        "fecha": fecha_limpia,
+        "descripcion": desc_limpia,
+    }).execute()
+    return {"ok": True, "feriado": res.data[0]}
+
+
+@app.delete("/feriados/{feriado_id}")
+def eliminar_feriado(feriado_id: int):
+    res = supabase.table("feriados").delete().eq("id", feriado_id).execute()
+    if not res.data:
+        raise HTTPException(status_code=404, detail="No se encontró el feriado.")
+    return {"ok": True, "mensaje": "Feriado eliminado."}
 
 @app.delete("/turnos/{turno_id}")
 def cancelar_turno(turno_id: int):

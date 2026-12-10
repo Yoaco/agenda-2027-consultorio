@@ -3,11 +3,13 @@ const STORAGE_KEY_API = "agenda_2027_api_url";
 // Horarios de atención 2027 (0=Dom, 1=Lun, 2=Mar, 3=Mié, 4=Jue, 5=Vie, 6=Sáb)
 const HORARIOS_ATENCION = {
   1: { nombre: "Lunes", inicio: "07:30", fin: "12:00" },
-  2: { nombre: "Martes", inicio: "15:00", fin: "20:00" },
+  2: { nombre: "Martes", inicio: "15:00", fin: "19:30" },
   3: { nombre: "Miércoles", inicio: "07:30", fin: "12:00" },
-  4: { nombre: "Jueves", inicio: "15:00", fin: "20:00" },
-  5: { nombre: "Viernes", inicio: "16:00", fin: "20:00" },
+  4: { nombre: "Jueves", inicio: "15:00", fin: "19:30" },
+  5: { nombre: "Viernes", inicio: "15:00", fin: "19:30" },
 };
+
+let feriados2027 = new Map();
 
 function getApiUrl() {
   return localStorage.getItem(STORAGE_KEY_API) || "http://127.0.0.1:8000";
@@ -44,6 +46,14 @@ function aHoraTexto(minutos) {
   return `${h}:${m}`;
 }
 
+function generarBloques(inicio, fin, paso = 30) {
+  const bloques = [];
+  for (let min = aMinutos(inicio); min + paso <= aMinutos(fin); min += paso) {
+    bloques.push(aHoraTexto(min));
+  }
+  return bloques;
+}
+
 function formatearFechaISO(fechaObj) {
   const y = fechaObj.getFullYear();
   const m = String(fechaObj.getMonth() + 1).padStart(2, "0");
@@ -58,16 +68,13 @@ function obtenerFechaInicial2027() {
 
   let candidata;
   if (hoy.getFullYear() < anioMin) {
-    // Todavía no llegamos a 2027: arranca en enero de 2027
     candidata = new Date(anioMin, 0, 1);
   } else if (hoy.getFullYear() > anioMax) {
     candidata = new Date(anioMax, 11, 31);
   } else {
-    // Estamos en 2027: usa la fecha actual dentro de 2027
     candidata = new Date(anioMax, hoy.getMonth(), hoy.getDate());
   }
 
-  // Si cae en un día sin atención (ej. fin de semana), avanza al próximo día hábil dentro de 2027
   const limiteFin2027 = new Date(anioMax, 11, 31);
   while (candidata <= limiteFin2027 && !HORARIOS_ATENCION[candidata.getDay()]) {
     candidata.setDate(candidata.getDate() + 1);
@@ -76,19 +83,70 @@ function obtenerFechaInicial2027() {
   return formatearFechaISO(candidata);
 }
 
-function generarBloques(inicio, fin, paso = 30) {
-  const bloques = [];
-  for (let min = aMinutos(inicio); min + paso <= aMinutos(fin); min += paso) {
-    bloques.push(aHoraTexto(min));
-  }
-  return bloques;
-}
-
 function actualizarCamposCobertura() {
   const tipo = document.getElementById("coberturaTipo").value;
   const esParticular = tipo === "particular";
   document.getElementById("campoObraSocial").style.display = esParticular ? "none" : "block";
   document.getElementById("campoAfiliado").style.display = esParticular ? "none" : "block";
+}
+
+function obtenerFeriadoDeFecha(fecha) {
+  return feriados2027.get(fecha) || null;
+}
+
+async function cargarFeriados() {
+  const res = await fetch(`${getApiUrl()}/feriados`);
+  if (!res.ok) throw new Error("No se pudieron cargar los feriados.");
+  const data = await res.json();
+  const lista = data.feriados || [];
+
+  feriados2027 = new Map();
+  for (const f of lista) {
+    feriados2027.set(f.fecha, f.descripcion || "Feriado");
+  }
+
+  const tbody = document.getElementById("listaFeriados");
+  if (!tbody) return;
+
+  if (lista.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="3">No hay feriados cargados para 2027.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = lista.map((f) => `
+    <tr>
+      <td><strong>${escapeHtml(f.fecha)}</strong></td>
+      <td>${escapeHtml(f.descripcion || "Feriado")}</td>
+      <td>
+        <button
+          type="button"
+          class="btn-danger btn-quitar-feriado"
+          data-id="${f.id}"
+          data-fecha="${escapeHtml(f.fecha)}"
+        >
+          Quitar
+        </button>
+      </td>
+    </tr>
+  `).join("");
+
+  tbody.querySelectorAll(".btn-quitar-feriado").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = btn.getAttribute("data-id");
+      const fechaF = btn.getAttribute("data-fecha");
+      if (!window.confirm(`¿Quitar el feriado del ${fechaF}?`)) return;
+
+      const delRes = await fetch(`${getApiUrl()}/feriados/${id}`, { method: "DELETE" });
+      if (delRes.ok) {
+        mostrarEstado("Feriado eliminado.");
+        await cargarFeriados();
+        const fechaActual = document.getElementById("fecha").value;
+        await renderizarDisponibilidadDia(fechaActual);
+      } else {
+        mostrarEstado("No se pudo eliminar el feriado.", true);
+      }
+    });
+  });
 }
 
 async function renderizarDisponibilidadDia(fecha) {
@@ -108,6 +166,13 @@ async function renderizarDisponibilidadDia(fecha) {
   if (!franja) {
     info.textContent = `El ${fecha} es fin de semana: el consultorio no atiende.`;
     grilla.innerHTML = "";
+    return;
+  }
+
+  const descFeriado = obtenerFeriadoDeFecha(fecha);
+  if (descFeriado) {
+    info.textContent = `${franja.nombre} ${fecha} — FERIADO`;
+    grilla.innerHTML = `<div class="aviso-feriado">Día marcado como feriado (${escapeHtml(descFeriado)}). No se pueden agendar turnos.</div>`;
     return;
   }
 
@@ -280,128 +345,4 @@ document.getElementById("fecha").addEventListener("change", async (e) => {
   try {
     await renderizarDisponibilidadDia(fechaElegida);
     await cargarTurnos(fechaElegida);
-  } catch (err) {
-    mostrarEstado(err.message, true);
-  }
-});
-
-document.getElementById("btnGuardarApi").addEventListener("click", async () => {
-  setApiUrl(document.getElementById("apiUrlInput").value);
-  try {
-    const fechaActual = document.getElementById("fecha").value;
-    await cargarCatalogos();
-    await renderizarDisponibilidadDia(fechaActual);
-    await cargarTurnos(document.getElementById("filtroFecha").value);
-    mostrarEstado("Conectado y actualizado.");
-  } catch (err) {
-    mostrarEstado(err.message, true);
-  }
-});
-
-document.getElementById("formTurno").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  mostrarEstado("Guardando turno...");
-
-  const fechaElegida = document.getElementById("fecha").value;
-  const esParticular = document.getElementById("coberturaTipo").value === "particular";
-  const payload = {
-    fecha: fechaElegida,
-    hora: document.getElementById("hora").value,
-    duracion_minutos: 30,
-    paciente_nombre: document.getElementById("paciente_nombre").value.trim(),
-    paciente_telefono: document.getElementById("paciente_telefono").value.trim() || null,
-    motivo_id: Number(document.getElementById("motivo_id").value) || null,
-    es_particular: esParticular,
-    obra_social_id: esParticular ? null : (Number(document.getElementById("obra_social_id").value) || null),
-    numero_afiliado: esParticular ? null : (document.getElementById("numero_afiliado").value.trim() || null),
-    observaciones: document.getElementById("observaciones").value.trim() || null,
-  };
-
-  try {
-    const res = await fetch(`${getApiUrl()}/turnos`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      mostrarEstado(data.detail || "No se pudo agendar el turno.", true);
-      return;
-    }
-
-    document.getElementById("paciente_nombre").value = "";
-    document.getElementById("paciente_telefono").value = "";
-    document.getElementById("numero_afiliado").value = "";
-    document.getElementById("observaciones").value = "";
-    mostrarEstado("Turno agendado correctamente.");
-
-    document.getElementById("filtroFecha").value = fechaElegida;
-    await renderizarDisponibilidadDia(fechaElegida);
-    await cargarTurnos(fechaElegida);
-  } catch (err) {
-    mostrarEstado("Error de conexión con el servidor.", true);
-  }
-});
-
-document.getElementById("btnFiltrar").addEventListener("click", () => {
-  cargarTurnos(document.getElementById("filtroFecha").value).catch((e) => mostrarEstado(e.message, true));
-});
-
-document.getElementById("btnVerTodos").addEventListener("click", () => {
-  document.getElementById("filtroFecha").value = "";
-  cargarTurnos("").catch((e) => mostrarEstado(e.message, true));
-});
-
-document.getElementById("btnAgregarMotivo").addEventListener("click", async () => {
-  const nombre = document.getElementById("nuevoMotivo").value.trim();
-  if (!nombre) return;
-  const res = await fetch(`${getApiUrl()}/catalogos/motivos`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ nombre }),
-  });
-  if (res.ok) {
-    document.getElementById("nuevoMotivo").value = "";
-    await cargarCatalogos();
-    mostrarEstado("Motivo agregado.");
-  } else {
-    mostrarEstado("No se pudo agregar el motivo.", true);
-  }
-});
-
-document.getElementById("btnAgregarObra").addEventListener("click", async () => {
-  const nombre = document.getElementById("nuevaObra").value.trim();
-  if (!nombre) return;
-  const res = await fetch(`${getApiUrl()}/catalogos/obras-sociales`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ nombre }),
-  });
-  if (res.ok) {
-    document.getElementById("nuevaObra").value = "";
-    await cargarCatalogos();
-    mostrarEstado("Obra social agregada.");
-  } else {
-    mostrarEstado("No se pudo agregar la obra social.", true);
-  }
-});
-
-(async function iniciar() {
-  setApiUrl(getApiUrl());
-  actualizarCamposCobertura();
-
-  const inputFecha = document.getElementById("fecha");
-  if (!inputFecha.value) {
-    inputFecha.value = obtenerFechaInicial2027();
-  }
-
-  try {
-    const fechaInicial = inputFecha.value;
-    document.getElementById("filtroFecha").value = fechaInicial;
-    await cargarCatalogos();
-    await renderizarDisponibilidadDia(fechaInicial);
-    await cargarTurnos(fechaInicial);
-  } catch (err) {
-    mostrarEstado("Verificá que el servidor esté conectado.", true);
-  }
-})();
+  } catch

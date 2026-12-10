@@ -137,6 +137,35 @@
                 </div>
             </div>
         </section>
+        <section class="card">
+            <h3>Feriados 2027 (no se permiten turnos)</h3>
+            <div class="feriados-form">
+                <div>
+                    <label for="fechaFeriado">Fecha feriado</label>
+                    <input id="fechaFeriado" type="date" min="2027-01-01" max="2027-12-31" />
+                </div>
+                <div class="feriado-desc-input">
+                    <label for="descFeriado">Motivo / descripción</label>
+                    <input id="descFeriado" type="text" placeholder="Ej. Feriado nacional / Congreso" />
+                </div>
+                <div class="feriado-btn-wrap">
+                    <button id="btnAgregarFeriado" type="button">Marcar feriado</button>
+                </div>
+            </div>
+        
+            <div class="table-responsive feriados-table-wrap">
+                <table class="turnos-table">
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Descripción</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="listaFeriados"></tbody>
+                </table>
+            </div>
+        </section>
     </main>
 
     <script src="app.js"></script>

@@ -290,3 +290,34 @@ button:hover {
 .btn-danger:hover {
     background: #b91c1c;
 }
+
+.feriados-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: end;
+}
+
+.feriado-desc-input {
+    flex: 1;
+    min-width: 220px;
+}
+
+.feriado-btn-wrap {
+    display: flex;
+    align-items: center;
+}
+
+.feriados-table-wrap {
+    margin-top: 14px;
+}
+
+.aviso-feriado {
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #991b1b;
+    font-weight: 600;
+    font-size: 0.9rem;
+}
