@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agenda 2027 - Odontología Silvana Funes</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Agenda de Turnos 2027</h1>
+      <p class="subtitle">Odontología Silvana Funes — Panel de administración</p>
+    </div>
+    <div class="api-box">
+      <label for="apiUrlInput">URL de la API:</label>
+      <input id="apiUrlInput" type="text" value="http://127.0.0.1:8000" />
+      <button id="btnGuardarApi" type="button">Conectar</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <h2>Nuevo turno (2027)</h2>
+      <form id="formTurno" class="grid-form">
+        <div>
+          <label for="fecha">Fecha (2027)*</label>
+          <input id="fecha" type="date" min="2027-01-01" max="2027-12-31" value="2027-03-08" required />
+        </div>
+
+        <div>
+          <label for="hora">Hora*</label>
+          <input id="hora" type="time" value="08:00" required />
+        </div>
+
+        <div>
+          <label for="paciente_nombre">Nombre y apellido*</label>
+          <input id="paciente_nombre" type="text" placeholder="Ej. Juan Pérez" required />
+        </div>
+
+        <div>
+          <label for="paciente_telefono">Teléfono / WhatsApp</label>
+          <input id="paciente_telefono" type="text" placeholder="Ej. 261..." />
+        </div>
+
+        <div>
+          <label for="motivo_id">Motivo de consulta</label>
+          <select id="motivo_id"></select>
+        </div>
+
+        <div>
+          <label for="coberturaTipo">Cobertura</label>
+          <select id="coberturaTipo">
+            <option value="obra_social">Obra social</option>
+            <option value="particular">Particular</option>
+          </select>
+        </div>
+
+        <div id="campoObraSocial">
+          <label for="obra_social_id">Obra social</label>
+          <select id="obra_social_id"></select>
+        </div>
+
+        <div id="campoAfiliado">
+          <label for="numero_afiliado">N° de afiliado</label>
+          <input id="numero_afiliado" type="text" placeholder="Opcional" />
+        </div>
+
+        <div class="full-width">
+          <label for="observaciones">Observaciones</label>
+          <input id="observaciones" type="text" placeholder="Notas del turno..." />
+        </div>
+
+        <div class="full-width actions">
+          <button type="submit" class="btn-primary">Agendar turno</button>
+          <span id="mensajeEstado" class="status-msg"></span>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="section-header">
+        <h2>Turnos agendados</h2>
+        <div class="filter-group">
+          <input id="filtroFecha" type="date" min="2027-01-01" max="2027-12-31" />
+          <button id="btnFiltrar" type="button">Filtrar</button>
+          <button id="btnVerTodos" type="button" class="btn-secondary">Ver todos</button>
+        </div>
+      </div>
+      <div id="listaTurnos" class="turnos-list"></div>
+    </section>
+
+    <section class="card config-grid">
+      <div>
+        <h3>Agregar motivo de consulta</h3>
+        <div class="inline-form">
+          <input id="nuevoMotivo" type="text" placeholder="Ej. Limpieza dental" />
+          <button id="btnAgregarMotivo" type="button">Agregar</button>
+        </div>
+      </div>
+
+      <div>
+        <h3>Agregar obra social</h3>
+        <div class="inline-form">
+          <input id="nuevaObra" type="text" placeholder="Ej. Damusu" />
+          <button id="btnAgregarObra" type="button">Agregar</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

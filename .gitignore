@@ -1,0 +1,10 @@
+# Entorno virtual y archivos sensibles de Python
+backend-py/.venv/
+backend-py/.env
+__pycache__/
+*.pyc
+
+# Ejecutables y compilados de C++
+motor-cpp/*.exe
+motor-cpp/*.o
+motor-cpp/build/
