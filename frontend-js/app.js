@@ -15,61 +15,6 @@ function obtenerFeriadoDeFecha(fecha) {
   return feriados2027.get(fecha) || null;
 }
 
-async function cargarFeriados() {
-  const res = await fetch(`${getApiUrl()}/feriados`);
-  if (!res.ok) throw new Error("No se pudieron cargar los feriados.");
-  const data = await res.json();
-  const lista = data.feriados || [];
-
-  feriados2027 = new Map();
-  for (const f of lista) {
-    feriados2027.set(f.fecha, f.descripcion || "Feriado");
-  }
-
-  const tbody = document.getElementById("listaFeriados");
-  if (!tbody) return;
-
-  if (lista.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="3">No hay feriados cargados para 2027.</td></tr>`;
-    return;
-  }
-
-  tbody.innerHTML = lista.map((f) => `
-    <tr>
-      <td><strong>${escapeHtml(f.fecha)}</strong></td>
-      <td>${escapeHtml(f.descripcion || "Feriado")}</td>
-      <td>
-        <button
-          type="button"
-          class="btn-danger btn-quitar-feriado"
-          data-id="${f.id}"
-          data-fecha="${escapeHtml(f.fecha)}"
-        >
-          Quitar
-        </button>
-      </td>
-    </tr>
-  `).join("");
-
-  tbody.querySelectorAll(".btn-quitar-feriado").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const id = btn.getAttribute("data-id");
-      const fechaF = btn.getAttribute("data-fecha");
-      if (!window.confirm(`¿Quitar el feriado del ${fechaF}?`)) return;
-
-      const delRes = await fetch(`${getApiUrl()}/feriados/${id}`, { method: "DELETE" });
-      if (delRes.ok) {
-        mostrarEstado("Feriado eliminado.");
-        await cargarFeriados();
-        const fechaActual = document.getElementById("fecha").value;
-        await renderizarDisponibilidadDia(fechaActual);
-      } else {
-        mostrarEstado("No se pudo eliminar el feriado.", true);
-      }
-    });
-  });
-}
-
 function getApiUrl() {
   return localStorage.getItem(STORAGE_KEY_API) || "http://127.0.0.1:8000";
 }
@@ -77,11 +22,13 @@ function getApiUrl() {
 function setApiUrl(url) {
   const limpia = url.trim().replace(/\/+$/, "");
   localStorage.setItem(STORAGE_KEY_API, limpia);
-  document.getElementById("apiUrlInput").value = limpia;
+  const inputApi = document.getElementById("apiUrlInput");
+  if (inputApi) inputApi.value = limpia;
 }
 
 function mostrarEstado(texto, esError = false) {
   const el = document.getElementById("mensajeEstado");
+  if (!el) return;
   el.textContent = texto;
   el.style.color = esError ? "#dc2626" : "#15803d";
 }
@@ -119,16 +66,13 @@ function obtenerFechaInicial2027() {
 
   let candidata;
   if (hoy.getFullYear() < anioMin) {
-    // Todavía no llegamos a 2027: arranca en enero de 2027
     candidata = new Date(anioMin, 0, 1);
   } else if (hoy.getFullYear() > anioMax) {
     candidata = new Date(anioMax, 11, 31);
   } else {
-    // Estamos en 2027: usa la fecha actual dentro de 2027
     candidata = new Date(anioMax, hoy.getMonth(), hoy.getDate());
   }
 
-  // Si cae en un día sin atención (ej. fin de semana), avanza al próximo día hábil dentro de 2027
   const limiteFin2027 = new Date(anioMax, 11, 31);
   while (candidata <= limiteFin2027 && !HORARIOS_ATENCION[candidata.getDay()]) {
     candidata.setDate(candidata.getDate() + 1);
@@ -150,6 +94,70 @@ function actualizarCamposCobertura() {
   const esParticular = tipo === "particular";
   document.getElementById("campoObraSocial").style.display = esParticular ? "none" : "block";
   document.getElementById("campoAfiliado").style.display = esParticular ? "none" : "block";
+}
+
+async function cargarFeriados() {
+  const tbody = document.getElementById("listaFeriados");
+  try {
+    const res = await fetch(`${getApiUrl()}/feriados`);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.detail || `Error ${res.status} al cargar feriados.`);
+    }
+
+    const lista = data.feriados || [];
+    feriados2027 = new Map();
+    for (const f of lista) {
+      feriados2027.set(f.fecha, f.descripcion || "Feriado");
+    }
+
+    if (!tbody) return;
+
+    if (lista.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="3">No hay feriados cargados para 2027.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = lista.map((f) => `
+      <tr>
+        <td><strong>${escapeHtml(f.fecha)}</strong></td>
+        <td>${escapeHtml(f.descripcion || "Feriado")}</td>
+        <td>
+          <button
+            type="button"
+            class="btn-danger btn-quitar-feriado"
+            data-id="${f.id}"
+            data-fecha="${escapeHtml(f.fecha)}"
+          >
+            Quitar
+          </button>
+        </td>
+      </tr>
+    `).join("");
+
+    tbody.querySelectorAll(".btn-quitar-feriado").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const id = btn.getAttribute("data-id");
+        const fechaF = btn.getAttribute("data-fecha");
+        if (!window.confirm(`¿Quitar el feriado del ${fechaF}?`)) return;
+
+        const delRes = await fetch(`${getApiUrl()}/feriados/${id}`, { method: "DELETE" });
+        if (delRes.ok) {
+          mostrarEstado("Feriado eliminado.");
+          await cargarFeriados();
+          const fechaActual = document.getElementById("fecha").value;
+          await renderizarDisponibilidadDia(fechaActual);
+        } else {
+          mostrarEstado("No se pudo eliminar el feriado.", true);
+        }
+      });
+    });
+  } catch (err) {
+    if (tbody) {
+      tbody.innerHTML = `<tr><td colspan="3">No disponible (${escapeHtml(err.message)})</td></tr>`;
+    }
+    throw err;
+  }
 }
 
 async function renderizarDisponibilidadDia(fecha) {
@@ -360,7 +368,7 @@ document.getElementById("btnGuardarApi").addEventListener("click", async () => {
     await cargarCatalogos();
     await renderizarDisponibilidadDia(fechaActual);
     await cargarTurnos(document.getElementById("filtroFecha").value);
-    await cargarFeriados();
+    await cargarFeriados().catch(() => {});
     mostrarEstado("Conectado y actualizado.");
   } catch (err) {
     mostrarEstado(err.message, true);
@@ -389,8 +397,8 @@ document.getElementById("formTurno").addEventListener("submit", async (e) => {
   try {
     const feriadoActual = obtenerFeriadoDeFecha(fechaElegida);
     if (feriadoActual) {
-        mostrarEstado(`No se puede agendar: el ${fechaElegida} es feriado (${feriadoActual}).`, true);
-        return;
+      mostrarEstado(`No se puede agendar: el ${fechaElegida} es feriado (${feriadoActual}).`, true);
+      return;
     }
 
     const res = await fetch(`${getApiUrl()}/turnos`, {
@@ -461,42 +469,44 @@ document.getElementById("btnAgregarObra").addEventListener("click", async () => 
   }
 });
 
-document.getElementById("btnAgregarFeriado").addEventListener("click", async () => {
-  const inputFechaF = document.getElementById("fechaFeriado");
-  const inputDescF = document.getElementById("descFeriado");
-  const fechaF = inputFechaF.value;
-  const descripcion = inputDescF.value.trim() || "Feriado";
+const btnAgregarFeriado = document.getElementById("btnAgregarFeriado");
+if (btnAgregarFeriado) {
+  btnAgregarFeriado.addEventListener("click", async () => {
+    const inputFechaF = document.getElementById("fechaFeriado");
+    const inputDescF = document.getElementById("descFeriado");
+    const fechaF = inputFechaF ? inputFechaF.value : "";
+    const descripcion = inputDescF ? (inputDescF.value.trim() || "Feriado") : "Feriado";
 
-  if (!fechaF) {
-    mostrarEstado("Elegí una fecha de 2027 para marcar como feriado.", true);
-    return;
-  }
-
-  try {
-    const res = await fetch(`${getApiUrl()}/feriados`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ fecha: fechaF, descripcion }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      mostrarEstado(data.detail || "No se pudo guardar el feriado.", true);
+    if (!fechaF) {
+      mostrarEstado("Elegí una fecha de 2027 para marcar como feriado.", true);
       return;
     }
 
-    inputDescF.value = "";
-    mostrarEstado(`Feriado guardado para el ${fechaF}.`);
-    await cargarFeriados();
+    try {
+      const res = await fetch(`${getApiUrl()}/feriados`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fecha: fechaF, descripcion }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        mostrarEstado(data.detail || `No se pudo guardar el feriado (código ${res.status}).`, true);
+        return;
+      }
 
-    const fechaForm = document.getElementById("fecha").value;
-    if (fechaForm === fechaF) {
-      await renderizarDisponibilidadDia(fechaForm);
+      if (inputDescF) inputDescF.value = "";
+      mostrarEstado(`Feriado guardado para el ${fechaF}.`);
+      await cargarFeriados();
+
+      const fechaForm = document.getElementById("fecha").value;
+      if (fechaForm === fechaF) {
+        await renderizarDisponibilidadDia(fechaForm);
+      }
+    } catch (err) {
+      mostrarEstado("Error de conexión al guardar el feriado.", true);
     }
-  } catch (err) {
-    mostrarEstado("Error de conexión al guardar el feriado.", true);
-  }
-});
-
+  });
+}
 
 (async function iniciar() {
   setApiUrl(getApiUrl());
@@ -511,9 +521,9 @@ document.getElementById("btnAgregarFeriado").addEventListener("click", async () 
     const fechaInicial = inputFecha.value;
     document.getElementById("filtroFecha").value = fechaInicial;
     await cargarCatalogos();
+    await cargarFeriados().catch(() => {});
     await renderizarDisponibilidadDia(fechaInicial);
     await cargarTurnos(fechaInicial);
-    await cargarFeriados();
   } catch (err) {
     mostrarEstado("Verificá que el servidor esté conectado.", true);
   }

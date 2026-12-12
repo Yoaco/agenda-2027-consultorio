@@ -27,7 +27,7 @@
             <form id="formTurno" class="grid-form">
                 <div>
                     <label for="fecha">Fecha</label>
-                    <input id="fecha" type="date" min="2027-01-01" max="2027-12-31" required/>
+                    <input id="fecha" type="date" min="2027-01-01" max="2027-12-31" required />
                 </div>
 
                 <div>
@@ -137,6 +137,7 @@
                 </div>
             </div>
         </section>
+
         <section class="card">
             <h3>Feriados 2027 (no se permiten turnos)</h3>
             <div class="feriados-form">
@@ -152,7 +153,8 @@
                     <button id="btnAgregarFeriado" type="button">Marcar feriado</button>
                 </div>
             </div>
-        
+            <div id="mensajeFeriado" class="status-msg feriados-table-wrap"></div>
+
             <div class="table-responsive feriados-table-wrap">
                 <table class="turnos-table">
                     <thead>
