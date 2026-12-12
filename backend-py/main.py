@@ -144,7 +144,12 @@ def crear_feriado(item: FeriadoItem):
         "fecha": fecha_limpia,
         "descripcion": desc_limpia,
     }).execute()
+
+    if not res.data:
+        raise HTTPException(status_code=500, detail="No se pudo registrar el feriado en la base de datos.")
+
     return {"ok": True, "feriado": res.data[0]}
+
 
 
 @app.delete("/feriados/{feriado_id}")
