@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Historia Clínica - Odontología Silvana Funes</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="historia-clinica.css" />
+</head>
+
+<body>
+    <header class="topbar">
+        <div class="brand-box">
+            <div class="brand-logo-wrap">
+                <img src="logo.png" alt="Logo Odontología Silvana Funes" class="brand-logo" />
+            </div>
+            <div>
+                <h1>Historia Clínica Odontológica</h1>
+                <p class="subtitle">Odontología Silvana Funes — Ficha y Odontograma</p>
+            </div>
+        </div>
+
+        <nav class="nav-tabs">
+            <a href="index.html" class="nav-link">Agenda 2027</a>
+            <a href="historia-clinica.html" class="nav-link active">Historia Clínica</a>
+        </nav>
+
+        <div class="api-box">
+            <label for="apiUrlInput">URL de la API:</label>
+            <input id="apiUrlInput" type="text" value="https://agenda-odontologia.onrender.com" />
+            <button id="btnGuardarApi" type="button" class="btn-header">Conectar</button>
+        </div>
+    </header>
+
+    <main class="hc-container">
+        <!-- Barra superior de búsqueda / pacientes guardados -->
+        <section class="card hc-toolbar">
+            <div class="hc-search-group">
+                <input id="busquedaPaciente" type="text" placeholder="Buscar paciente por nombre o DNI..." />
+                <button id="btnBuscarPaciente" type="button" class="btn-accent">Buscar</button>
+                <button id="btnNuevaFicha" type="button" class="btn-outline">+ Nueva ficha</button>
+            </div>
+
+            <div class="hc-select-group">
+                <label for="selectorPacientes">Pacientes registrados:</label>
+                <select id="selectorPacientes">
+                    <option value="">-- Seleccionar paciente --</option>
+                </select>
+            </div>
+        </section>
+
+        <form id="formHistoriaClinica">
+            <!-- 1RA SECCIÓN: DATOS DEL PACIENTE -->
+            <section class="card">
+                <div class="section-badge">1ra Sección</div>
+                <h2>Datos del paciente</h2>
+
+                <div class="hc-datos-grid">
+                    <div>
+                        <label for="hc_nombre">Nombre y apellido*</label>
+                        <input id="hc_nombre" type="text" placeholder="Ej. María Gómez" required />
+                    </div>
+
+                    <div>
+                        <label for="hc_dni">DNI*</label>
+                        <input id="hc_dni" type="text" placeholder="Ej. 35123456" required />
+                    </div>
+
+                    <div>
+                        <label for="hc_fecha_nac">Fecha de nacimiento</label>
+                        <input id="hc_fecha_nac" type="date" />
+                    </div>
+
+                    <div>
+                        <label for="hc_edad">Edad (calculada)</label>
+                        <input id="hc_edad" type="text" placeholder="Se calcula automáticamente" readonly
+                            class="input-readonly" />
+                    </div>
+
+                    <div class="span-2">
+                        <label for="hc_domicilio">Domicilio</label>
+                        <input id="hc_domicilio" type="text" placeholder="Calle, número, localidad..." />
+                    </div>
+
+                    <div>
+                        <label for="hc_telefono">Teléfono</label>
+                        <input id="hc_telefono" type="text" placeholder="Ej. 261..." />
+                    </div>
+
+                    <div>
+                        <label for="hc_cobertura">Obra social / Particular</label>
+                        <select id="hc_cobertura">
+                            <option value="obra_social">Obra social</option>
+                            <option value="particular">Particular</option>
+                        </select>
+                    </div>
+
+                    <div id="hc_wrap_obra">
+                        <label for="hc_obra_social_id">Obra social</label>
+                        <select id="hc_obra_social_id"></select>
+                    </div>
+
+                    <div id="hc_wrap_afiliado">
+                        <label for="hc_nro_afiliado">Nro de afiliado</label>
+                        <input id="hc_nro_afiliado" type="text" placeholder="N° de afiliado" />
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2DA SECCIÓN: ANTECEDENTES MÉDICOS -->
+            <section class="card">
+                <div class="section-badge">2da Sección</div>
+                <h2>Antecedentes médicos</h2>
+                <p class="subtitle-dark" style="margin-bottom: 14px;">
+                    Marcá <strong>Sí</strong> o <strong>No</strong> en cada ítem. Si corresponde <strong>Sí</strong>,
+                    especificá el detalle al costado.
+                </p>
+
+                <div id="gridAntecedentes" class="antecedentes-grid"></div>
+            </section>
+
+            <!-- 3RA SECCIÓN: ODONTOGRAMA INTERACTIVO -->
+            <section class="card">
+                <div class="section-badge">3ra Sección</div>
+                <div class="odonto-header">
+                    <div>
+                        <h2>Historial Odontológico (Odontograma)</h2>
+                        <p class="subtitle-dark">Elegí el estado (Rojo: realizado / Azul: a realizar) y hacé clic sobre
+                            cada cara o pieza dental.</p>
+                    </div>
+                    <button type="button" id="btnLimpiarOdontograma" class="btn-outline">Limpiar odontograma</button>
+                </div>
+
+                <!-- Barra de herramientas del odontograma -->
+                <div class="odonto-controls">
+                    <div class="color-mode-box">
+                        <span class="control-label">Estado:</span>
+                        <button type="button" class="mode-btn mode-rojo active" data-estado="realizado">
+                            <span class="dot-rojo"></span> Posee / Realizado (Rojo)
+                        </button>
+                        <button type="button" class="mode-btn mode-azul" data-estado="pendiente">
+                            <span class="dot-azul"></span> A realizar (Azul)
+                        </button>
+                        <button type="button" class="mode-btn mode-borrar" data-estado="borrar">
+                            Borrar marca
+                        </button>
+                    </div>
+
+                    <div class="tool-box">
+                        <span class="control-label">Práctica / Aplicación:</span>
+                        <div class="tool-buttons" id="herramientasOdonto">
+                            <button type="button" class="tool-btn active" data-tool="cara"
+                                title="Pintar cara individual del diente">
+                                Cara / Obturación
+                            </button>
+                            <button type="button" class="tool-btn" data-tool="endodoncia"
+                                title="Tratamiento de conducto en la pieza">
+                                Endodoncia (TC)
+                            </button>
+                            <button type="button" class="tool-btn" data-tool="implante"
+                                title="Implante / Perno en la pieza">
+                                Implante / Perno
+                            </button>
+                            <button type="button" class="tool-btn" data-tool="corona" title="Corona en toda la pieza">
+                                Corona
+                            </button>
+                            <button type="button" class="tool-btn" data-tool="sellador"
+                                title="Sellador de fosas y fisuras">
+                                Sellador (S)
+                            </button>
+                            <button type="button" class="tool-btn" data-tool="extraccion"
+                                title="Extracción indicada o pieza ausente">
+                                Extracción / Ausente (X)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Esquema de dientes (Permanentes y Temporarios) -->
+                <div class="odontograma-board">
+                    <!-- Arcada Superior Permanente -->
+                    <div class="odonto-row">
+                        <div class="quadrant" id="q-18-11"></div>
+                        <div class="midline-v"></div>
+                        <div class="quadrant" id="q-21-28"></div>
+                    </div>
+
+                    <div class="midline-h"></div>
+
+                    <!-- Arcada Inferior Permanente -->
+                    <div class="odonto-row">
+                        <div class="quadrant" id="q-48-41"></div>
+                        <div class="midline-v"></div>
+                        <div class="quadrant" id="q-31-38"></div>
+                    </div>
+
+                    <div class="odonto-divider-temp">Dentición Temporaria</div>
+
+                    <!-- Arcada Superior Temporaria -->
+                    <div class="odonto-row">
+                        <div class="quadrant" id="q-55-51"></div>
+                        <div class="midline-v"></div>
+                        <div class="quadrant" id="q-61-65"></div>
+                    </div>
+
+                    <div class="midline-h"></div>
+
+                    <!-- Arcada Inferior Temporaria -->
+                    <div class="odonto-row">
+                        <div class="quadrant" id="q-85-81"></div>
+                        <div class="midline-v"></div>
+                        <div class="quadrant" id="q-71-75"></div>
+                    </div>
+                </div>
+
+                <!-- Resumen legible de lo marcado en el odontograma -->
+                <div class="odonto-resumen-box">
+                    <h4>Detalle de prácticas registradas en el odontograma</h4>
+                    <ul id="listaPracticasOdonto" class="odonto-resumen-list">
+                        <li>Sin prácticas marcadas todavía.</li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- Guardar historia clínica -->
+            <section class="card hc-footer-actions">
+                <button type="submit" class="btn-primary">Guardar Historia Clínica</button>
+                <span id="mensajeEstadoHC" class="status-msg"></span>
+            </section>
+        </form>
+    </main>
+
+    <script src="historia-clinica.js"></script>
+</body>
+
+</html>

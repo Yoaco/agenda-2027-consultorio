@@ -165,3 +165,77 @@ def cancelar_turno(turno_id: int):
     if not res.data:
         raise HTTPException(status_code=404, detail="No se encontró el turno a cancelar.")
     return {"ok": True, "mensaje": "Turno cancelado correctamente."}
+
+class HistoriaClinicaPayload(BaseModel):
+    paciente_nombre: str
+    dni: str
+    fecha_nacimiento: str | None = None
+    domicilio: str | None = None
+    telefono: str | None = None
+    es_particular: bool = False
+    obra_social_id: int | None = None
+    numero_afiliado: str | None = None
+    antecedentes: dict = {}
+    odontograma: dict = {}
+    observaciones_generales: str | None = None
+
+
+@app.get("/historias-clinicas")
+def listar_historias_clinicas(q: str | None = None):
+    query = supabase.table("historias_clinicas").select(
+        "*, obras_sociales(nombre)"
+    ).order("paciente_nombre")
+    res = query.execute()
+    lista = res.data or []
+    if q and q.strip():
+        termino = q.strip().lower()
+        lista = [
+            h for h in lista
+            if termino in str(h.get("paciente_nombre", "")).lower()
+            or termino in str(h.get("dni", "")).lower()
+        ]
+    return {"historias": lista}
+
+
+@app.get("/historias-clinicas/{hc_id}")
+def obtener_historia_clinica(hc_id: int):
+    res = supabase.table("historias_clinicas").select(
+        "*, obras_sociales(nombre)"
+    ).eq("id", hc_id).execute()
+    if not res.data:
+        raise HTTPException(status_code=404, detail="Historia clínica no encontrada.")
+    return {"historia": res.data[0]}
+
+
+@app.post("/historias-clinicas")
+def guardar_historia_clinica(data: HistoriaClinicaPayload):
+    nombre = data.paciente_nombre.strip()
+    dni_limpio = data.dni.strip()
+    if not nombre or not dni_limpio:
+        raise HTTPException(status_code=400, detail="Nombre y DNI son obligatorios.")
+
+    payload = {
+        "paciente_nombre": nombre,
+        "dni": dni_limpio,
+        "fecha_nacimiento": data.fecha_nacimiento or None,
+        "domicilio": (data.domicilio or "").strip() or None,
+        "telefono": (data.telefono or "").strip() or None,
+        "es_particular": data.es_particular,
+        "obra_social_id": None if data.es_particular else data.obra_social_id,
+        "numero_afiliado": None if data.es_particular else ((data.numero_afiliado or "").strip() or None),
+        "antecedentes": data.antecedentes or {},
+        "odontograma": data.odontograma or {},
+        "observaciones_generales": (data.observaciones_generales or "").strip() or None,
+        "actualizado_en": "now()",
+    }
+
+    existente = supabase.table("historias_clinicas").select("id").eq("dni", dni_limpio).execute().data
+    if existente:
+        hc_id = existente[0]["id"]
+        res = supabase.table("historias_clinicas").update(payload).eq("id", hc_id).execute()
+        return {"ok": True, "historia": res.data[0], "mensaje": "Historia clínica actualizada."}
+
+    res = supabase.table("historias_clinicas").insert(payload).execute()
+    if not res.data:
+        raise HTTPException(status_code=500, detail="No se pudo guardar la historia clínica.")
+    return {"ok": True, "historia": res.data[0], "mensaje": "Historia clínica creada."}
