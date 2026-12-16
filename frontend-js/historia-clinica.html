@@ -222,6 +222,71 @@
                     </ul>
                 </div>
             </section>
+            <!-- 4TA SECCIÓN: CONTABILIDAD DEL PACIENTE -->
+            <section class="card" id="seccionContabilidad">
+                <div class="section-badge">4ta Sección</div>
+                <div class="conta-header">
+                    <div>
+                        <h2>Contabilidad del paciente</h2>
+                        <p id="subtituloContabilidad" class="subtitle-dark">
+                            Guardá primero la historia clínica del paciente para registrar movimientos contables.
+                        </p>
+                    </div>
+                    <div class="conta-saldo-box">
+                        <span>Saldo actual:</span>
+                        <strong id="saldoTotalPaciente">$ 0,00</strong>
+                    </div>
+                </div>
+            
+                <div class="conta-form-grid">
+                    <div>
+                        <label for="conta_fecha">Fecha</label>
+                        <input id="conta_fecha" type="date" />
+                    </div>
+            
+                    <div class="conta-practica-col">
+                        <label for="conta_practica">Práctica realizada</label>
+                        <input id="conta_practica" type="text" placeholder="Ej. Consulta / Endodoncia / Pago en efectivo" />
+                    </div>
+            
+                    <div>
+                        <label for="conta_haber">Haber (Cargo / Práctica)</label>
+                        <input id="conta_haber" type="number" step="0.01" min="0" placeholder="0.00" />
+                    </div>
+            
+                    <div>
+                        <label for="conta_debe">Debe (Pago / Abono)</label>
+                        <input id="conta_debe" type="number" step="0.01" min="0" placeholder="0.00" />
+                    </div>
+            
+                    <div class="conta-btn-col">
+                        <button type="button" id="btnAgregarMovimiento" class="btn-accent">Agregar registro</button>
+                    </div>
+                </div>
+            
+                <div id="mensajeContabilidad" class="status-msg feriados-table-wrap"></div>
+            
+                <div class="table-responsive feriados-table-wrap">
+                    <table class="turnos-table conta-table">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Práctica realizada</th>
+                                <th>Haber</th>
+                                <th>Debe</th>
+                                <th>Saldo</th>
+                                <th>Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="listaContabilidad">
+                            <tr>
+                                <td colspan="6">Seleccioná o guardá un paciente para ver su cuenta corriente.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+    
 
             <!-- Guardar historia clínica -->
             <section class="card hc-footer-actions">

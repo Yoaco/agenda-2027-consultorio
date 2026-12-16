@@ -441,3 +441,75 @@
         grid-column: span 1;
     }
 }
+
+/* 4ta sección: Contabilidad del paciente */
+.conta-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.conta-saldo-box {
+    background: var(--magenta-soft);
+    border: 1px solid var(--magenta-border);
+    padding: 10px 16px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.92rem;
+}
+
+.conta-saldo-box strong {
+    font-size: 1.05rem;
+    color: var(--magenta-hover);
+}
+
+.conta-form-grid {
+    display: grid;
+    grid-template-columns: 160px 1fr 140px 140px auto;
+    gap: 12px;
+    align-items: end;
+}
+
+.conta-table th:nth-child(3),
+.conta-table th:nth-child(4),
+.conta-table th:nth-child(5),
+.conta-table td:nth-child(3),
+.conta-table td:nth-child(4),
+.conta-table td:nth-child(5) {
+    text-align: right;
+    white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+    .conta-form-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .conta-practica-col {
+        grid-column: span 2;
+    }
+
+    .conta-btn-col {
+        grid-column: span 2;
+    }
+
+    .conta-btn-col button {
+        width: 100%;
+    }
+}
+
+@media (max-width: 600px) {
+    .conta-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .conta-practica-col,
+    .conta-btn-col {
+        grid-column: span 1;
+    }
+}

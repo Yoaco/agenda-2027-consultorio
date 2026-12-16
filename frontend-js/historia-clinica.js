@@ -379,6 +379,8 @@ function limpiarFormularioHC() {
   estadoOdontograma = {};
   refrescarVisualOdontograma();
   mostrarEstadoHC("");
+  cargarContabilidadPaciente(null);
+
 }
 
 function rellenarFormularioHC(hc) {
@@ -390,6 +392,8 @@ function rellenarFormularioHC(hc) {
   document.getElementById("hc_telefono").value = hc.telefono || "";
   document.getElementById("hc_cobertura").value = hc.es_particular ? "particular" : "obra_social";
   actualizarCamposCoberturaHC();
+  
+
 
   if (!hc.es_particular && hc.obra_social_id) {
     document.getElementById("hc_obra_social_id").value = hc.obra_social_id;
@@ -399,6 +403,7 @@ function rellenarFormularioHC(hc) {
   cargarAntecedentesEnForm(hc.antecedentes || {});
   estadoOdontograma = hc.odontograma || {};
   refrescarVisualOdontograma();
+  cargarContabilidadPaciente(hc.id);
 }
 
 /* Eventos */
@@ -490,10 +495,63 @@ document.getElementById("formHistoriaClinica").addEventListener("submit", async 
     }
     mostrarEstadoHC(data.mensaje || "Historia clínica guardada correctamente.");
     await cargarListaPacientes();
+    if (data.historia?.id) {
+      historiaActualId = data.historia.id;
+      await cargarContabilidadPaciente(historiaActualId);
+    }
+
   } catch (err) {
     mostrarEstadoHC("Error de conexión al guardar la historia clínica.", true);
   }
 });
+
+document.getElementById("btnAgregarMovimiento").addEventListener("click", async () => {
+  if (!historiaActualId) {
+    mostrarEstadoContabilidad("Primero guardá la historia clínica del paciente.", true);
+    return;
+  }
+
+  const fecha = document.getElementById("conta_fecha").value;
+  const practica = document.getElementById("conta_practica").value.trim();
+  const haber = parseFloat(document.getElementById("conta_haber").value || "0") || 0;
+  const debe = parseFloat(document.getElementById("conta_debe").value || "0") || 0;
+
+  if (!fecha) {
+    mostrarEstadoContabilidad("Seleccioná una fecha para el movimiento.", true);
+    return;
+  }
+  if (!practica) {
+    mostrarEstadoContabilidad("Completá la práctica realizada.", true);
+    return;
+  }
+
+  try {
+    const res = await fetch(`${getApiUrl()}/historias-clinicas/${historiaActualId}/contabilidad`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        fecha,
+        practica_realizada: practica,
+        haber,
+        debe,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      mostrarEstadoContabilidad(data.detail || "No se pudo guardar el movimiento.", true);
+      return;
+    }
+
+    document.getElementById("conta_practica").value = "";
+    document.getElementById("conta_haber").value = "";
+    document.getElementById("conta_debe").value = "";
+    mostrarEstadoContabilidad("Movimiento registrado.");
+    await cargarContabilidadPaciente(historiaActualId);
+  } catch (err) {
+    mostrarEstadoContabilidad("Error de conexión al guardar el movimiento.", true);
+  }
+});
+
 
 (async function iniciarHC() {
   setApiUrl(getApiUrl());
@@ -532,3 +590,102 @@ document.getElementById("formHistoriaClinica").addEventListener("submit", async 
     mostrarEstadoHC("Verificá que el servidor esté conectado.", true);
   }
 })();
+
+let historiaActualId = null;
+
+function formatearMoneda(valor) {
+  const num = Number(valor || 0);
+  return num.toLocaleString("es-AR", {
+    style: "currency",
+    currency: "ARS",
+    minimumFractionDigits: 2,
+  });
+}
+
+function mostrarEstadoContabilidad(texto, esError = false) {
+  const el = document.getElementById("mensajeContabilidad");
+  if (!el) return;
+  el.textContent = texto;
+  el.style.color = esError ? "#dc2626" : "#15803d";
+}
+
+function renderizarTablaContabilidad(movimientos = []) {
+  const tbody = document.getElementById("listaContabilidad");
+  const totalEl = document.getElementById("saldoTotalPaciente");
+
+  if (!historiaActualId) {
+    tbody.innerHTML = `<tr><td colspan="6">Guardá primero la historia clínica para registrar movimientos contables.</td></tr>`;
+    totalEl.textContent = formatearMoneda(0);
+    return;
+  }
+
+  if (!movimientos.length) {
+    tbody.innerHTML = `<tr><td colspan="6">Sin movimientos contables registrados para este paciente.</td></tr>`;
+    totalEl.textContent = formatearMoneda(0);
+    return;
+  }
+
+  let saldoAcumulado = 0;
+  tbody.innerHTML = movimientos.map((m) => {
+    const haber = Number(m.haber || 0);
+    const debe = Number(m.debe || 0);
+    saldoAcumulado += haber - debe;
+
+    return `
+      <tr>
+        <td>${escapeHtml(m.fecha)}</td>
+        <td>${escapeHtml(m.practica_realizada)}</td>
+        <td>${formatearMoneda(haber)}</td>
+        <td>${formatearMoneda(debe)}</td>
+        <td><strong>${formatearMoneda(saldoAcumulado)}</strong></td>
+        <td>
+          <button
+            type="button"
+            class="btn-danger btn-borrar-mov"
+            data-id="${m.id}"
+          >
+            Quitar
+          </button>
+        </td>
+      </tr>
+    `;
+  }).join("");
+
+  totalEl.textContent = formatearMoneda(saldoAcumulado);
+
+  tbody.querySelectorAll(".btn-borrar-mov").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const movId = btn.getAttribute("data-id");
+      if (!window.confirm("¿Eliminar este movimiento contable?")) return;
+      const res = await fetch(`${getApiUrl()}/contabilidad/${movId}`, { method: "DELETE" });
+      if (res.ok) {
+        mostrarEstadoContabilidad("Movimiento eliminado.");
+        await cargarContabilidadPaciente(historiaActualId);
+      } else {
+        mostrarEstadoContabilidad("No se pudo eliminar el movimiento.", true);
+      }
+    });
+  });
+}
+
+async function cargarContabilidadPaciente(hcId) {
+  historiaActualId = hcId || null;
+  const subtitulo = document.getElementById("subtituloContabilidad");
+
+  if (!historiaActualId) {
+    subtitulo.textContent = "Guardá primero la historia clínica del paciente para registrar movimientos contables.";
+    renderizarTablaContabilidad([]);
+    return;
+  }
+
+  subtitulo.textContent = "Cuenta corriente del paciente (Haber − Debe = Saldo acumulado).";
+  const res = await fetch(`${getApiUrl()}/historias-clinicas/${historiaActualId}/contabilidad`);
+  if (!res.ok) {
+    mostrarEstadoContabilidad("No se pudo cargar la contabilidad del paciente.", true);
+    return;
+  }
+  const data = await res.json();
+  renderizarTablaContabilidad(data.movimientos || []);
+}
+
+
