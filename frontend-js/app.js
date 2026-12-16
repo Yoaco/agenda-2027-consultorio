@@ -311,7 +311,7 @@ async function cargarTurnos(fecha = "") {
       ? `<span class="badge-particular">Particular</span>`
       : `<span class="badge-obra">${escapeHtml(t.obras_sociales?.nombre || "Obra social")}</span>${t.numero_afiliado ? `<br /><small>Af.: ${escapeHtml(t.numero_afiliado)}</small>` : ""}`;
 
-    return `
+return `
       <tr>
         <td>${escapeHtml(t.fecha)}</td>
         <td><strong>${horaCorta} hs</strong></td>
@@ -320,7 +320,15 @@ async function cargarTurnos(fecha = "") {
         <td>${coberturaTexto}</td>
         <td>${escapeHtml(t.paciente_telefono || "-")}</td>
         <td>${escapeHtml(t.observaciones || "-")}</td>
-        <td>
+        <td class="acciones-cell">
+          <button
+            type="button"
+            class="btn-hc btn-abrir-hc"
+            data-nombre="${escapeHtml(t.paciente_nombre)}"
+            data-telefono="${escapeHtml(t.paciente_telefono || "")}"
+          >
+            Historia clínica
+          </button>
           <button
             type="button"
             class="btn-danger btn-cancelar-turno"
@@ -344,6 +352,15 @@ async function cargarTurnos(fecha = "") {
         btn.getAttribute("data-fecha"),
         btn.getAttribute("data-hora")
       );
+    });
+  });
+
+  tbody.querySelectorAll(".btn-abrir-hc").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const nombre = btn.getAttribute("data-nombre") || "";
+      const telefono = btn.getAttribute("data-telefono") || "";
+      const params = new URLSearchParams({ nombre, telefono });
+      window.location.href = `historia-clinica.html?${params.toString()}`;
     });
   });
 }

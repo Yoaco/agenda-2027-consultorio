@@ -930,3 +930,25 @@ button {
     border-radius: 999px;
     margin-bottom: 6px;
 }
+
+.acciones-cell {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+}
+
+.btn-hc {
+    background: var(--magenta-soft);
+    color: var(--magenta-hover);
+    border: 1px solid var(--magenta-border);
+    padding: 6px 10px;
+    font-size: 0.78rem;
+    border-radius: 7px;
+    white-space: nowrap;
+}
+
+.btn-hc:hover {
+    background: #f8d3e6;
+    border-color: var(--magenta);
+}

@@ -505,6 +505,29 @@ document.getElementById("formHistoriaClinica").addEventListener("submit", async 
   try {
     await cargarObrasSocialesHC();
     await cargarListaPacientes();
+    const paramsUrl = new URLSearchParams(window.location.search);
+    const nombreParam = (paramsUrl.get("nombre") || "").trim();
+    const telefonoParam = (paramsUrl.get("telefono") || "").trim();
+
+    if (nombreParam) {
+      const resBuscar = await fetch(`${getApiUrl()}/historias-clinicas?q=${encodeURIComponent(nombreParam)}`);
+      const dataBuscar = resBuscar.ok ? await resBuscar.json() : { historias: [] };
+      const coincidencia = (dataBuscar.historias || []).find(
+        (h) => String(h.paciente_nombre || "").trim().toLowerCase() === nombreParam.toLowerCase()
+      );
+
+      if (coincidencia) {
+        document.getElementById("selectorPacientes").value = coincidencia.id;
+        rellenarFormularioHC(coincidencia);
+        mostrarEstadoHC(`Historia clínica de ${coincidencia.paciente_nombre} cargada.`);
+      } else {
+        document.getElementById("hc_nombre").value = nombreParam;
+        if (telefonoParam) {
+          document.getElementById("hc_telefono").value = telefonoParam;
+        }
+        mostrarEstadoHC(`Nueva ficha iniciada para ${nombreParam}. Completá DNI y datos faltantes.`);
+      }
+    }
   } catch (err) {
     mostrarEstadoHC("Verificá que el servidor esté conectado.", true);
   }
