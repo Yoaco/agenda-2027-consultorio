@@ -240,7 +240,7 @@ def guardar_historia_clinica(data: HistoriaClinicaPayload):
         raise HTTPException(status_code=500, detail="No se pudo guardar la historia clínica.")
     return {"ok": True, "historia": res.data[0], "mensaje": "Historia clínica creada."}
 
-    class MovimientoContablePayload(BaseModel):
+class MovimientoContablePayload(BaseModel):
     fecha: str
     practica_realizada: str
     haber: float = 0.0
