@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Contabilidad General - Odontología Silvana Funes</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="historia-clinica.css" />
+    <link rel="stylesheet" href="contabilidad-general.css" />
+</head>
+
+<body>
+    <header class="topbar">
+        <div class="brand-box">
+            <div class="brand-logo-wrap">
+                <img src="logo.png" alt="Logo Odontología Silvana Funes" class="brand-logo" />
+            </div>
+            <div>
+                <h1>Contabilidad General</h1>
+                <p class="subtitle">Odontología Silvana Funes — Caja mensual, impuestos e insumos</p>
+            </div>
+        </div>
+
+        <nav class="nav-tabs">
+            <a href="index.html" class="nav-link">Agenda 2027</a>
+            <a href="historia-clinica.html" class="nav-link">Historia Clínica</a>
+            <a href="contabilidad-general.html" class="nav-link active">Contabilidad General</a>
+        </nav>
+
+        <div class="api-box">
+            <label for="apiUrlInput">URL de la API:</label>
+            <input id="apiUrlInput" type="text" value="https://agenda-odontologia.onrender.com" />
+            <button id="btnGuardarApi" type="button" class="btn-header">Conectar</button>
+        </div>
+    </header>
+
+    <main class="cg-container">
+        <!-- Selector de mes + Resumen de totales del mes -->
+        <section class="card">
+            <div class="cg-periodo-bar">
+                <div>
+                    <h2>Dashboard mensual</h2>
+                    <p class="subtitle-dark">Seleccioná el mes de operación para calcular los totales y desgloses.</p>
+                </div>
+
+                <div class="cg-mes-control">
+                    <label for="mesOperacion">Mes de operación:</label>
+                    <input id="mesOperacion" type="month" value="2027-01" />
+                </div>
+            </div>
+
+            <div class="cg-kpis">
+                <article class="kpi-card kpi-ingreso">
+                    <span class="kpi-label">Ingresos totales</span>
+                    <strong id="totalIngresos" class="kpi-value">$ 0,00</strong>
+                </article>
+
+                <article class="kpi-card kpi-egreso">
+                    <span class="kpi-label">Egresos totales</span>
+                    <strong id="totalEgresos" class="kpi-value">$ 0,00</strong>
+                </article>
+
+                <article class="kpi-card kpi-bruto">
+                    <span class="kpi-label">Total bruto (Ingresos − Egresos)</span>
+                    <strong id="totalBruto" class="kpi-value">$ 0,00</strong>
+                </article>
+            </div>
+        </section>
+
+        <!-- Carga de movimiento + Anexo de categorías -->
+        <div class="cg-top-grid">
+            <section class="card">
+                <h3>Registrar movimiento</h3>
+                <form id="formMovimientoGeneral" class="cg-form-grid">
+                    <div>
+                        <label for="cg_fecha">Fecha</label>
+                        <input id="cg_fecha" type="date" required />
+                    </div>
+
+                    <div>
+                        <label for="cg_tipo">Tipo</label>
+                        <select id="cg_tipo">
+                            <option value="ingreso">Ingreso</option>
+                            <option value="egreso">Egreso</option>
+                        </select>
+                    </div>
+
+                    <div class="cg-span-2">
+                        <label for="cg_categoria">Categoría</label>
+                        <select id="cg_categoria"></select>
+                    </div>
+
+                    <div class="cg-span-2">
+                        <label for="cg_concepto">Concepto</label>
+                        <input id="cg_concepto" type="text" placeholder="Ej. Composite A2 / Monotributo / Consulta"
+                            required />
+                    </div>
+
+                    <div>
+                        <label for="cg_monto">Monto</label>
+                        <input id="cg_monto" type="number" step="0.01" min="0.01" placeholder="0.00" required />
+                    </div>
+
+                    <div>
+                        <label for="cg_medio_pago">Medio de pago</label>
+                        <select id="cg_medio_pago">
+                            <option value="contado">Contado</option>
+                            <option value="transferencia">Transferencia</option>
+                        </select>
+                    </div>
+
+                    <div class="cg-span-2 cg-submit-wrap">
+                        <button type="submit" class="btn-primary btn-block">Guardar movimiento</button>
+                        <span id="mensajeMovimientoCG" class="status-msg"></span>
+                    </div>
+                </form>
+            </section>
+
+            <section class="card">
+                <h3>Administrar categorías (Ingreso / Egreso)</h3>
+                <p class="subtitle-dark" style="margin-bottom: 12px;">
+                    Agregá o quitá categorías para tenerlas listas en el formulario. (Tip: usá
+                    <strong>Impuestos</strong> o <strong>Insumos</strong> en el nombre para que aparezcan
+                    automáticamente en las tablas dedicadas).
+                </p>
+
+                <div class="cg-cat-form">
+                    <select id="catTipoNuevo">
+                        <option value="ingreso">Ingreso</option>
+                        <option value="egreso">Egreso</option>
+                    </select>
+                    <input id="catNombreNuevo" type="text" placeholder="Nueva categoría..." />
+                    <button type="button" id="btnAgregarCategoria" class="btn-accent">Agregar</button>
+                </div>
+
+                <div id="mensajeCategoriaCG" class="status-msg" style="margin-top: 8px;"></div>
+
+                <div class="cg-cat-lists">
+                    <div>
+                        <h4>Categorías de Ingreso</h4>
+                        <ul id="listaCatsIngreso" class="cat-list"></ul>
+                    </div>
+                    <div>
+                        <h4>Categorías de Egreso</h4>
+                        <ul id="listaCatsEgreso" class="cat-list"></ul>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Tabla principal de movimientos del mes -->
+        <section class="card">
+            <div class="section-header">
+                <div>
+                    <h3 id="tituloMovimientosMes">Movimientos del mes</h3>
+                    <small class="subtitle-dark">Entradas y salidas registradas en el período seleccionado</small>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="turnos-table cg-table">
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Tipo</th>
+                            <th>Categoría</th>
+                            <th>Concepto</th>
+                            <th>Medio de pago</th>
+                            <th>Monto</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaMovimientosMes"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Desglose por categorías de Ingreso y Egreso -->
+        <div class="cg-two-tables">
+            <section class="card">
+                <h3>Ingresos por categoría</h3>
+                <div class="table-responsive">
+                    <table class="turnos-table cg-table">
+                        <thead>
+                            <tr>
+                                <th>Categoría</th>
+                                <th>Movimientos</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaResumenIngresos"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="card">
+                <h3>Egresos por categoría</h3>
+                <div class="table-responsive">
+                    <table class="turnos-table cg-table">
+                        <thead>
+                            <tr>
+                                <th>Categoría</th>
+                                <th>Movimientos</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaResumenEgresos"></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <!-- Tablas dedicadas a Impuestos e Insumos -->
+        <div class="cg-two-tables">
+            <section class="card">
+                <h3>Impuestos pagados en el mes</h3>
+                <div class="table-responsive">
+                    <table class="turnos-table cg-table">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Categoría</th>
+                                <th>Concepto</th>
+                                <th>Medio</th>
+                                <th>Monto</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaImpuestosMes"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="card">
+                <h3>Gastos en insumos del mes</h3>
+                <div class="table-responsive">
+                    <table class="turnos-table cg-table">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Categoría</th>
+                                <th>Concepto</th>
+                                <th>Medio</th>
+                                <th>Monto</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaInsumosMes"></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script src="contabilidad-general.js"></script>
+</body>
+
+</html>

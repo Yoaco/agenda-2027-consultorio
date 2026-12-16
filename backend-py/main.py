@@ -285,3 +285,117 @@ def eliminar_movimiento_contable(movimiento_id: int):
     if not res.data:
         raise HTTPException(status_code=404, detail="Movimiento no encontrado.")
     return {"ok": True, "mensaje": "Movimiento eliminado."}
+
+class CategoriaContabilidadPayload(BaseModel):
+    tipo: str  # "ingreso" | "egreso"
+    nombre: str
+
+
+class ContabilidadGeneralPayload(BaseModel):
+    fecha: str
+    tipo: str  # "ingreso" | "egreso"
+    categoria: str
+    concepto: str
+    monto: float
+    medio_pago: str  # "contado" | "transferencia"
+
+
+@app.get("/contabilidad-general/categorias")
+def listar_categorias_contabilidad():
+    res = (
+        supabase.table("categorias_contabilidad")
+        .select("*")
+        .order("tipo")
+        .order("nombre")
+        .execute()
+    )
+    return {"categorias": res.data or []}
+
+
+@app.post("/contabilidad-general/categorias")
+def crear_categoria_contabilidad(item: CategoriaContabilidadPayload):
+    tipo_limpio = (item.tipo or "").strip().lower()
+    nombre_limpio = (item.nombre or "").strip()
+    if tipo_limpio not in ("ingreso", "egreso"):
+        raise HTTPException(status_code=400, detail="El tipo debe ser 'ingreso' o 'egreso'.")
+    if not nombre_limpio:
+        raise HTTPException(status_code=400, detail="El nombre de la categoría es obligatorio.")
+
+    existente = (
+        supabase.table("categorias_contabilidad")
+        .select("id")
+        .eq("tipo", tipo_limpio)
+        .ilike("nombre", nombre_limpio)
+        .execute()
+        .data
+    )
+    if existente:
+        raise HTTPException(status_code=400, detail="Esa categoría ya existe para ese tipo.")
+
+    res = (
+        supabase.table("categorias_contabilidad")
+        .insert({"tipo": tipo_limpio, "nombre": nombre_limpio})
+        .execute()
+    )
+    return {"ok": True, "categoria": res.data[0]}
+
+
+@app.delete("/contabilidad-general/categorias/{cat_id}")
+def eliminar_categoria_contabilidad(cat_id: int):
+    res = supabase.table("categorias_contabilidad").delete().eq("id", cat_id).execute()
+    if not res.data:
+        raise HTTPException(status_code=404, detail="Categoría no encontrada.")
+    return {"ok": True, "mensaje": "Categoría eliminada."}
+
+
+@app.get("/contabilidad-general/movimientos")
+def listar_movimientos_generales(mes: str | None = None):
+    query = (
+        supabase.table("contabilidad_general")
+        .select("*")
+        .order("fecha", desc=True)
+        .order("id", desc=True)
+    )
+    res = query.execute()
+    movimientos = res.data or []
+    if mes and len(mes) == 7:
+        movimientos = [m for m in movimientos if str(m.get("fecha", "")).startswith(f"{mes}-")]
+    return {"movimientos": movimientos}
+
+
+@app.post("/contabilidad-general/movimientos")
+def crear_movimiento_general(mov: ContabilidadGeneralPayload):
+    tipo_limpio = (mov.tipo or "").strip().lower()
+    categoria_limpia = (mov.categoria or "").strip()
+    concepto_limpio = (mov.concepto or "").strip()
+    medio_limpio = (mov.medio_pago or "").strip().lower()
+
+    if tipo_limpio not in ("ingreso", "egreso"):
+        raise HTTPException(status_code=400, detail="Tipo inválido.")
+    if not categoria_limpia or not concepto_limpio:
+        raise HTTPException(status_code=400, detail="Categoría y concepto son obligatorios.")
+    if medio_limpio not in ("contado", "transferencia"):
+        raise HTTPException(status_code=400, detail="Medio de pago inválido.")
+    if float(mov.monto or 0) <= 0:
+        raise HTTPException(status_code=400, detail="El monto debe ser mayor a cero.")
+
+    payload = {
+        "fecha": mov.fecha,
+        "tipo": tipo_limpio,
+        "categoria": categoria_limpia,
+        "concepto": concepto_limpio,
+        "monto": round(float(mov.monto), 2),
+        "medio_pago": medio_limpio,
+    }
+    res = supabase.table("contabilidad_general").insert(payload).execute()
+    if not res.data:
+        raise HTTPException(status_code=500, detail="No se pudo guardar el movimiento.")
+    return {"ok": True, "movimiento": res.data[0]}
+
+
+@app.delete("/contabilidad-general/movimientos/{mov_id}")
+def eliminar_movimiento_general(mov_id: int):
+    res = supabase.table("contabilidad_general").delete().eq("id", mov_id).execute()
+    if not res.data:
+        raise HTTPException(status_code=404, detail="Movimiento no encontrado.")
+    return {"ok": True, "mensaje": "Movimiento eliminado."}
