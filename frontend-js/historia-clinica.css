@@ -516,7 +516,7 @@
 
 .conta-form-grid {
     display: grid;
-    grid-template-columns: 155px minmax(180px, 1fr) 135px 135px max-content;
+    grid-template-columns: 150px minmax(0, 1fr) 105px 105px max-content;
     gap: 12px;
     align-items: end;
 }
@@ -532,6 +532,13 @@
     align-items: flex-end;
 }
 
+#conta_haber,
+#conta_debe {
+    width: 100%;
+    max-width: 105px;
+    padding: 9px 8px;
+}
+
 .conta-btn-col button {
     padding: 10px 16px;
     white-space: nowrap;
@@ -545,6 +552,11 @@
     .conta-form-grid label {
         min-height: 0;
         display: block;
+    }
+
+    #conta_haber,
+    #conta_debe {
+        max-width: 100%;
     }
 
     .conta-practica-col {
