@@ -513,3 +513,60 @@
         grid-column: span 1;
     }
 }
+
+.conta-form-grid {
+    display: grid;
+    grid-template-columns: 155px minmax(180px, 1fr) 135px 135px max-content;
+    gap: 12px;
+    align-items: end;
+}
+
+.conta-form-grid>div {
+    min-width: 0;
+}
+
+.conta-form-grid label {
+    line-height: 1.25;
+    min-height: 34px;
+    display: flex;
+    align-items: flex-end;
+}
+
+.conta-btn-col button {
+    padding: 10px 16px;
+    white-space: nowrap;
+}
+
+@media (max-width: 1020px) {
+    .conta-form-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .conta-form-grid label {
+        min-height: 0;
+        display: block;
+    }
+
+    .conta-practica-col {
+        grid-column: span 2;
+    }
+
+    .conta-btn-col {
+        grid-column: span 2;
+    }
+
+    .conta-btn-col button {
+        width: 100%;
+    }
+}
+
+@media (max-width: 600px) {
+    .conta-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .conta-practica-col,
+    .conta-btn-col {
+        grid-column: span 1;
+    }
+}
