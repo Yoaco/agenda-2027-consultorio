@@ -515,6 +515,7 @@ document.getElementById("btnAgregarMovimiento").addEventListener("click", async 
   const practica = document.getElementById("conta_practica").value.trim();
   const haber = parseFloat(document.getElementById("conta_haber").value || "0") || 0;
   const debe = parseFloat(document.getElementById("conta_debe").value || "0") || 0;
+  const esHistorico = document.getElementById("conta_es_historico")?.checked || false;
 
   if (!fecha) {
     mostrarEstadoContabilidad("Seleccioná una fecha para el movimiento.", true);
@@ -629,16 +630,29 @@ function renderizarTablaContabilidad(movimientos = []) {
   tbody.innerHTML = movimientos.map((m) => {
     const haber = Number(m.haber || 0);
     const debe = Number(m.debe || 0);
-    saldoAcumulado += haber - debe;
+    const esHist = Boolean(m.es_historico);
+
+    if (!esHist) {
+      saldoAcumulado += haber - debe;
+    }
+
+    const etiquetaHist = esHist
+      ? ` <span class="badge-egreso">Histórico</span>`
+      : "";
+
+    const botonActivar = esHist
+      ? `<button type="button" class="btn-hc btn-activar-mov-pac" data-id="${m.id}">Activar 2027</button>`
+      : "";
 
     return `
-      <tr>
+      <tr style="${esHist ? "opacity: 0.72;" : ""}">
         <td>${escapeHtml(m.fecha)}</td>
-        <td>${escapeHtml(m.practica_realizada)}</td>
+        <td>${escapeHtml(m.practica_realizada)}${etiquetaHist}</td>
         <td>${formatearMoneda(haber)}</td>
         <td>${formatearMoneda(debe)}</td>
-        <td><strong>${formatearMoneda(saldoAcumulado)}</strong></td>
-        <td>
+        <td><strong>${esHist ? "—" : formatearMoneda(saldoAcumulado)}</strong></td>
+        <td class="acciones-cell">
+          ${botonActivar}
           <button
             type="button"
             class="btn-danger btn-borrar-mov"
@@ -653,16 +667,17 @@ function renderizarTablaContabilidad(movimientos = []) {
 
   totalEl.textContent = formatearMoneda(saldoAcumulado);
 
-  tbody.querySelectorAll(".btn-borrar-mov").forEach((btn) => {
+  tbody.querySelectorAll(".btn-activar-mov-pac").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const movId = btn.getAttribute("data-id");
-      if (!window.confirm("¿Eliminar este movimiento contable?")) return;
-      const res = await fetch(`${getApiUrl()}/contabilidad/${movId}`, { method: "DELETE" });
+      const res = await fetch(`${getApiUrl()}/contabilidad/${movId}/activar`, {
+        method: "PATCH",
+      });
       if (res.ok) {
-        mostrarEstadoContabilidad("Movimiento eliminado.");
+        mostrarEstadoContabilidad("Movimiento activado en la cuenta corriente.");
         await cargarContabilidadPaciente(historiaActualId);
       } else {
-        mostrarEstadoContabilidad("No se pudo eliminar el movimiento.", true);
+        mostrarEstadoContabilidad("No se pudo activar el movimiento.", true);
       }
     });
   });

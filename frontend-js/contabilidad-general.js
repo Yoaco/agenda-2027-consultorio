@@ -109,10 +109,12 @@ async function cargarCategorias() {
 }
 
 function renderizarDashboardMes(movimientos) {
+  const activos = movimientos.filter((m) => !m.es_historico);
+
   let totalIngresos = 0;
   let totalEgresos = 0;
 
-  for (const m of movimientos) {
+  for (const m of activos) {
     const monto = Number(m.monto || 0);
     if (m.tipo === "ingreso") totalIngresos += monto;
     if (m.tipo === "egreso") totalEgresos += monto;
@@ -126,31 +128,54 @@ function renderizarDashboardMes(movimientos) {
   brutoEl.textContent = formatearMoneda(bruto);
   brutoEl.style.color = bruto < 0 ? "#b91c1c" : "#166534";
 
-  // 1. Tabla principal del mes
+  // 1. Tabla principal del mes (muestra todos: activos + históricos con badge)
   const tbodyMov = document.getElementById("tablaMovimientosMes");
   if (!movimientos.length) {
     tbodyMov.innerHTML = `<tr><td colspan="7">No hay movimientos registrados en este mes.</td></tr>`;
   } else {
     tbodyMov.innerHTML = movimientos.map((m) => {
+      const esHist = Boolean(m.es_historico);
       const badge = m.tipo === "ingreso"
         ? `<span class="badge-ingreso">Ingreso</span>`
         : `<span class="badge-egreso">Egreso</span>`;
+      const badgeHist = esHist
+        ? ` <span class="badge-egreso">Histórico</span>`
+        : "";
       const medioTexto = m.medio_pago === "transferencia" ? "Transferencia" : "Contado";
+      const botonActivar = esHist
+        ? `<button type="button" class="btn-hc btn-activar-mov-cg" data-id="${m.id}">Activar 2027</button>`
+        : "";
 
       return `
-        <tr>
+        <tr style="${esHist ? "opacity: 0.72;" : ""}">
           <td>${escapeHtml(m.fecha)}</td>
-          <td>${badge}</td>
+          <td>${badge}${badgeHist}</td>
           <td>${escapeHtml(m.categoria)}</td>
           <td>${escapeHtml(m.concepto)}</td>
           <td>${medioTexto}</td>
           <td><strong>${formatearMoneda(m.monto)}</strong></td>
-          <td>
+          <td class="acciones-cell">
+            ${botonActivar}
             <button type="button" class="btn-danger btn-del-mov-cg" data-id="${m.id}">Borrar</button>
           </td>
         </tr>
       `;
     }).join("");
+
+    tbodyMov.querySelectorAll(".btn-activar-mov-cg").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const movId = btn.getAttribute("data-id");
+        const res = await fetch(`${getApiUrl()}/contabilidad-general/movimientos/${movId}/activar`, {
+          method: "PATCH",
+        });
+        if (res.ok) {
+          mostrarMsgMov("Movimiento activado en el dashboard mensual.");
+          await cargarMovimientosMes();
+        } else {
+          mostrarMsgMov("No se pudo activar el movimiento.", true);
+        }
+      });
+    });
 
     tbodyMov.querySelectorAll(".btn-del-mov-cg").forEach((btn) => {
       btn.addEventListener("click", async () => {
@@ -169,18 +194,18 @@ function renderizarDashboardMes(movimientos) {
     });
   }
 
-  // 2 y 3. Detalle por categoría (Ingresos y Egresos)
-  renderizarTablaPorCategoria("ingreso", movimientos, "tablaResumenIngresos");
-  renderizarTablaPorCategoria("egreso", movimientos, "tablaResumenEgresos");
+  // 2 y 3. Detalle por categoría (solo movimientos activos)
+  renderizarTablaPorCategoria("ingreso", activos, "tablaResumenIngresos");
+  renderizarTablaPorCategoria("egreso", activos, "tablaResumenEgresos");
 
-  // 4. Tabla de Impuestos pagados
-  const impuestos = movimientos.filter(
+  // 4. Tabla de Impuestos pagados (solo activos)
+  const impuestos = activos.filter(
     (m) => m.tipo === "egreso" && String(m.categoria || "").toLowerCase().includes("impuesto")
   );
   renderizarTablaFiltrada(impuestos, "tablaImpuestosMes", "No se registraron pagos de impuestos en este mes.");
 
-  // 5. Tabla de Insumos
-  const insumos = movimientos.filter(
+  // 5. Tabla de Insumos (solo activos)
+  const insumos = activos.filter(
     (m) => m.tipo === "egreso" && String(m.categoria || "").toLowerCase().includes("insumo")
   );
   renderizarTablaFiltrada(insumos, "tablaInsumosMes", "No se registraron gastos en insumos en este mes.");
@@ -295,6 +320,7 @@ document.getElementById("formMovimientoGeneral").addEventListener("submit", asyn
     concepto: document.getElementById("cg_concepto").value.trim(),
     monto: parseFloat(document.getElementById("cg_monto").value || "0"),
     medio_pago: document.getElementById("cg_medio_pago").value,
+    es_historico: document.getElementById("cg_es_historico")?.checked || false,
   };
 
   try {
@@ -311,6 +337,8 @@ document.getElementById("formMovimientoGeneral").addEventListener("submit", asyn
 
     document.getElementById("cg_concepto").value = "";
     document.getElementById("cg_monto").value = "";
+    const chkHist = document.getElementById("cg_es_historico");
+    if (chkHist) chkHist.checked = false;
     mostrarMsgMov("Movimiento guardado.");
 
     // Si la fecha guardada pertenece a otro mes, cambiar el mes de operación para verlo al instante

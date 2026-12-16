@@ -178,6 +178,7 @@
                         </div>
                     </div>
                 </div>
+                
 
                 <!-- Esquema de dientes (Permanentes y Temporarios) -->
                 <div class="odontograma-board">
@@ -224,6 +225,9 @@
                     </ul>
                 </div>
             </section>
+
+
+
             <!-- 4TA SECCIÓN: CONTABILIDAD DEL PACIENTE -->
             <section class="card" id="seccionContabilidad">
                 <div class="section-badge">4ta Sección</div>
@@ -260,7 +264,15 @@
                         <label for="conta_debe">Debe (Pago / Abono)</label>
                         <input id="conta_debe" type="number" step="0.01" min="0" placeholder="0.00" />
                     </div>
-            
+                    
+                    <div class="conta-btn-col">
+                        <label class="checkbox-inline" style="margin-bottom: 6px;">
+                            <input type="checkbox" id="conta_es_historico" />
+                            <span>Histórico (no suma en 2027)</span>
+                        </label>
+                        <button type="button" id="btnAgregarMovimiento" class="btn-accent">Agregar registro</button>
+                    </div>
+
                     <div class="conta-btn-col">
                         <button type="button" id="btnAgregarMovimiento" class="btn-accent">Agregar registro</button>
                     </div>

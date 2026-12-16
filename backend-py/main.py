@@ -245,6 +245,7 @@ class MovimientoContablePayload(BaseModel):
     practica_realizada: str
     haber: float = 0.0
     debe: float = 0.0
+    es_historico: bool = False
 
 
 @app.get("/historias-clinicas/{hc_id}/contabilidad")
@@ -298,6 +299,33 @@ class ContabilidadGeneralPayload(BaseModel):
     concepto: str
     monto: float
     medio_pago: str  # "contado" | "transferencia"
+    es_historico: bool = False
+
+@app.patch("/contabilidad/{movimiento_id}/activar")
+def activar_movimiento_paciente(movimiento_id: int):
+    res = (
+        supabase.table("contabilidad_pacientes")
+        .update({"es_historico": False})
+        .eq("id", movimiento_id)
+        .execute()
+    )
+    if not res.data:
+        raise HTTPException(status_code=404, detail="Movimiento no encontrado.")
+    return {"ok": True, "movimiento": res.data[0]}
+
+
+@app.patch("/contabilidad-general/movimientos/{movimiento_id}/activar")
+def activar_movimiento_general(movimiento_id: int):
+    res = (
+        supabase.table("contabilidad_general")
+        .update({"es_historico": False})
+        .eq("id", movimiento_id)
+        .execute()
+    )
+    if not res.data:
+        raise HTTPException(status_code=404, detail="Movimiento no encontrado.")
+    return {"ok": True, "movimiento": res.data[0]}
+
 
 
 @app.get("/contabilidad-general/categorias")
