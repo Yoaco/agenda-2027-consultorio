@@ -297,11 +297,16 @@ def agregar_movimiento_contable(hc_id: int, mov: MovimientoContablePayload):
     return {"ok": True, "movimiento": res.data[0]}
 
 @app.delete("/contabilidad/{movimiento_id}")
-def eliminar_movimiento_contable(movimiento_id: int):
-    res = supabase.table("contabilidad_pacientes").delete().eq("id", movimiento_id).execute()
+def eliminar_movimiento_paciente(movimiento_id: int):
+    res = (
+        supabase.table("contabilidad_pacientes")
+        .delete()
+        .eq("id", movimiento_id)
+        .execute()
+    )
     if not res.data:
         raise HTTPException(status_code=404, detail="Movimiento no encontrado.")
-    return {"ok": True, "mensaje": "Movimiento eliminado."}
+    return {"ok": True, "eliminado_id": movimiento_id}
 
 class CategoriaContabilidadPayload(BaseModel):
     tipo: str  # "ingreso" | "egreso"
