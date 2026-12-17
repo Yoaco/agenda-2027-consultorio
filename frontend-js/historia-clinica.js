@@ -726,24 +726,6 @@ function renderizarTablaContabilidad(movimientos) {
   });
 }
 
-  totalEl.textContent = formatearMoneda(saldoAcumulado);
-
-  tbody.querySelectorAll(".btn-activar-mov-pac").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const movId = btn.getAttribute("data-id");
-      const res = await fetch(`${getApiUrl()}/contabilidad/${movId}/activar`, {
-        method: "PATCH",
-      });
-      if (res.ok) {
-        mostrarEstadoContabilidad("Movimiento activado en la cuenta corriente.");
-        await cargarContabilidadPaciente(historiaActualId);
-      } else {
-        mostrarEstadoContabilidad("No se pudo activar el movimiento.", true);
-      }
-    });
-  });
-}
-
 async function cargarContabilidadPaciente(hcId) {
   historiaActualId = hcId || null;
   const subtitulo = document.getElementById("subtituloContabilidad");
