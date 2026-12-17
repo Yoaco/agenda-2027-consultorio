@@ -636,7 +636,7 @@ function mostrarEstadoContabilidad(texto, esError = false) {
 }
 
 function renderizarTablaContabilidad(movimientos) {
-  const tbody = document.getElementById("tbodyContabilidadPaciente");
+  const tbody = document.getElementById("listaContabilidad");
   const saldoEl = document.getElementById("saldoActualPaciente");
   if (!tbody) return;
 
