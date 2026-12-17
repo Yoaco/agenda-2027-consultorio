@@ -675,7 +675,7 @@ function renderizarTablaContabilidad(movimientos) {
       return `
         <tr>
           <td>${escapeHtml(m.fecha || "")}</td>
-          <td>${escapeHtml(m.practica_realizada || "")}${etiquetaHist}</td>
+          <td>${escapeHtml(m.practica_realizada || "")}</td>
           <td>${haber ? `$ ${haber.toFixed(2)}` : "-"}</td>
           <td>${debe ? `$ ${debe.toFixed(2)}` : "-"}</td>
           <td>$ ${saldoAcumulado.toFixed(2)}</td>
