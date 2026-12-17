@@ -656,19 +656,7 @@ function renderizarTablaContabilidad(movimientos) {
     .map((m) => {
       const haber = Number(m.haber || 0);
       const debe = Number(m.debe || 0);
-      const esHist = Boolean(m.es_historico);
-
-      if (!esHist) {
-        saldoAcumulado += haber - debe;
-      }
-
-      const etiquetaHist = esHist
-        ? ` <span class="badge-egreso">Histórico</span>`
-        : "";
-
-      const botonActivar = esHist
-        ? `<button type="button" class="btn-hc btn-activar-mov-pac" data-id="${m.id}">Activar 2027</button>`
-        : "";
+      saldoAcumulado += haber - debe;
 
       const botonBorrar = `<button type="button" class="btn-danger btn-borrar-mov" data-id="${m.id}">Quitar</button>`;
 
@@ -679,7 +667,7 @@ function renderizarTablaContabilidad(movimientos) {
           <td>${haber ? `$ ${haber.toFixed(2)}` : "-"}</td>
           <td>${debe ? `$ ${debe.toFixed(2)}` : "-"}</td>
           <td>$ ${saldoAcumulado.toFixed(2)}</td>
-          <td class="acciones-fila">${botonActivar} ${botonBorrar}</td>
+          <td class="acciones-fila">${botonBorrar}</td>
         </tr>
       `;
     })
@@ -688,24 +676,6 @@ function renderizarTablaContabilidad(movimientos) {
   if (saldoEl) {
     saldoEl.textContent = `$ ${saldoAcumulado.toFixed(2)}`;
   }
-
-  tbody.querySelectorAll(".btn-activar-mov-pac").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const movId = btn.getAttribute("data-id");
-      if (!movId) return;
-
-      const res = await fetch(`${getApiUrl()}/contabilidad/${movId}/activar-2027`, {
-        method: "PATCH",
-      });
-
-      if (res.ok) {
-        mostrarEstadoContabilidad("Movimiento activado para 2027.");
-        await cargarContabilidadPaciente(historiaActualId);
-      } else {
-        mostrarEstadoContabilidad("No se pudo activar el movimiento.", true);
-      }
-    });
-  });
 
   tbody.querySelectorAll(".btn-borrar-mov").forEach((btn) => {
     btn.addEventListener("click", async () => {

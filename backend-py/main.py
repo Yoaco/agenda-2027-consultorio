@@ -245,7 +245,6 @@ class MovimientoContablePayload(BaseModel):
     practica_realizada: str
     haber: float = 0.0
     debe: float = 0.0
-    es_historico: bool = False
 
 
 @app.get("/historias-clinicas/{hc_id}/contabilidad")
