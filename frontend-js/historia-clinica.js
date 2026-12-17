@@ -635,46 +635,87 @@ function mostrarEstadoContabilidad(texto, esError = false) {
   el.style.color = esError ? "#dc2626" : "#15803d";
 }
 
-function renderizarTablaContabilidad(movimientos = []) {
-  const tbody = document.getElementById("listaContabilidad");
-  const totalEl = document.getElementById("saldoTotalPaciente");
+function renderizarTablaContabilidad(movimientos) {
+  const tbody = document.getElementById("tbodyContabilidadPaciente");
+  const saldoEl = document.getElementById("saldoActualPaciente");
+  if (!tbody) return;
 
-  if (!historiaActualId) {
-    tbody.innerHTML = `<tr><td colspan="6">Guardá primero la historia clínica para registrar movimientos contables.</td></tr>`;
-    totalEl.textContent = formatearMoneda(0);
-    return;
-  }
-
-  if (!movimientos.length) {
-    tbody.innerHTML = `<tr><td colspan="6">Sin movimientos contables registrados para este paciente.</td></tr>`;
-    totalEl.textContent = formatearMoneda(0);
+  if (!Array.isArray(movimientos) || movimientos.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="6" class="empty-msg">Sin movimientos contables registrados para este paciente.</td>
+      </tr>
+    `;
+    if (saldoEl) saldoEl.textContent = "$ 0,00";
     return;
   }
 
   let saldoAcumulado = 0;
-  tbody.innerHTML = movimientos.map((m) => {
-    const haber = Number(m.haber || 0);
-    const debe = Number(m.debe || 0);
-    const esHist = Boolean(m.es_historico);
 
-    if (!esHist) {
-      saldoAcumulado += haber - debe;
-    }
+  tbody.innerHTML = movimientos
+    .map((m) => {
+      const haber = Number(m.haber || 0);
+      const debe = Number(m.debe || 0);
+      const esHist = Boolean(m.es_historico);
 
-    const etiquetaHist = esHist
-      ? ` <span class="badge-egreso">Histórico</span>`
-      : "";
+      if (!esHist) {
+        saldoAcumulado += haber - debe;
+      }
 
-    const botonActivar = esHist
-      ? `<button type="button" class="btn-hc btn-activar-mov-pac" data-id="${m.id}">Activar 2027</button>`
-      : "";
+      const etiquetaHist = esHist
+        ? ` <span class="badge-egreso">Histórico</span>`
+        : "";
+
+      const botonActivar = esHist
+        ? `<button type="button" class="btn-hc btn-activar-mov-pac" data-id="${m.id}">Activar 2027</button>`
+        : "";
+
+      const botonBorrar = `<button type="button" class="btn-danger btn-borrar-mov" data-id="${m.id}">Quitar</button>`;
+
+      return `
+        <tr>
+          <td>${escapeHtml(m.fecha || "")}</td>
+          <td>${escapeHtml(m.practica_realizada || "")}${etiquetaHist}</td>
+          <td>${haber ? `$ ${haber.toFixed(2)}` : "-"}</td>
+          <td>${debe ? `$ ${debe.toFixed(2)}` : "-"}</td>
+          <td>$ ${saldoAcumulado.toFixed(2)}</td>
+          <td class="acciones-fila">${botonActivar} ${botonBorrar}</td>
+        </tr>
+      `;
+    })
+    .join("");
+
+  if (saldoEl) {
+    saldoEl.textContent = `$ ${saldoAcumulado.toFixed(2)}`;
+  }
+
+  tbody.querySelectorAll(".btn-activar-mov-pac").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const movId = btn.getAttribute("data-id");
+      if (!movId) return;
+
+      const res = await fetch(`${getApiUrl()}/contabilidad/${movId}/activar-2027`, {
+        method: "PATCH",
+      });
+
+      if (res.ok) {
+        mostrarEstadoContabilidad("Movimiento activado para 2027.");
+        await cargarContabilidadPaciente(historiaActualId);
+      } else {
+        mostrarEstadoContabilidad("No se pudo activar el movimiento.", true);
+      }
+    });
+  });
 
   tbody.querySelectorAll(".btn-borrar-mov").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const movId = btn.getAttribute("data-id");
+      if (!movId) return;
+
       const res = await fetch(`${getApiUrl()}/contabilidad/${movId}`, {
         method: "DELETE",
       });
+
       if (res.ok) {
         mostrarEstadoContabilidad("Movimiento eliminado.");
         await cargarContabilidadPaciente(historiaActualId);
@@ -683,27 +724,7 @@ function renderizarTablaContabilidad(movimientos = []) {
       }
     });
   });
-
-    return `
-      <tr style="${esHist ? "opacity: 0.72;" : ""}">
-        <td>${escapeHtml(m.fecha)}</td>
-        <td>${escapeHtml(m.practica_realizada)}${etiquetaHist}</td>
-        <td>${formatearMoneda(haber)}</td>
-        <td>${formatearMoneda(debe)}</td>
-        <td><strong>${esHist ? "—" : formatearMoneda(saldoAcumulado)}</strong></td>
-        <td class="acciones-cell">
-          ${botonActivar}
-          <button
-            type="button"
-            class="btn-danger btn-borrar-mov"
-            data-id="${m.id}"
-          >
-            Quitar
-          </button>
-        </td>
-      </tr>
-    `;
-  }).join("");
+}
 
   totalEl.textContent = formatearMoneda(saldoAcumulado);
 
