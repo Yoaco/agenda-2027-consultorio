@@ -670,19 +670,19 @@ function renderizarTablaContabilidad(movimientos = []) {
       : "";
 
   tbody.querySelectorAll(".btn-borrar-mov").forEach((btn) => {
-  btn.addEventListener("click", async () => {
-    const movId = btn.getAttribute("data-id");
-    const res = await fetch(`${getApiUrl()}/contabilidad/${movId}`, {
-      method: "DELETE",
+    btn.addEventListener("click", async () => {
+      const movId = btn.getAttribute("data-id");
+      const res = await fetch(`${getApiUrl()}/contabilidad/${movId}`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        mostrarEstadoContabilidad("Movimiento eliminado.");
+        await cargarContabilidadPaciente(historiaActualId);
+      } else {
+        mostrarEstadoContabilidad("No se pudo eliminar el movimiento.", true);
+      }
     });
-    if (res.ok) {
-      mostrarEstadoContabilidad("Movimiento eliminado.");
-      await cargarContabilidadPaciente(historiaActualId);
-    } else {
-      mostrarEstadoContabilidad("No se pudo eliminar el movimiento.", true);
-    }
   });
-});
 
     return `
       <tr style="${esHist ? "opacity: 0.72;" : ""}">
