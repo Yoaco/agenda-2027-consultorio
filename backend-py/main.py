@@ -263,22 +263,38 @@ def listar_contabilidad_paciente(hc_id: int):
 
 @app.post("/historias-clinicas/{hc_id}/contabilidad")
 def agregar_movimiento_contable(hc_id: int, mov: MovimientoContablePayload):
-    practica = mov.practica_realizada.strip()
-    if not practica:
+    hc_res = (
+        supabase.table("historias_clinicas")
+        .select("id")
+        .eq("id", hc_id)
+        .execute()
+    )
+    if not hc_res.data:
+        raise HTTPException(status_code=404, detail="Historia clínica no encontrada.")
+
+    practica_limpia = (mov.practica_realizada or "").strip()
+    if not practica_limpia:
         raise HTTPException(status_code=400, detail="La práctica realizada es obligatoria.")
+
+    haber_val = round(float(mov.haber or 0.0), 2)
+    debe_val = round(float(mov.debe or 0.0), 2)
+    if haber_val < 0 or debe_val < 0 or (haber_val == 0 and debe_val == 0):
+        raise HTTPException(status_code=400, detail="Ingresá un monto válido en Haber o Debe.")
 
     payload = {
         "historia_clinica_id": hc_id,
         "fecha": mov.fecha,
-        "practica_realizada": practica,
-        "haber": round(float(mov.haber or 0), 2),
-        "debe": round(float(mov.debe or 0), 2),
+        "practica_realizada": practica_limpia,
+        "haber": haber_val,
+        "debe": debe_val,
+        "es_historico": bool(mov.es_historico),
     }
+
     res = supabase.table("contabilidad_pacientes").insert(payload).execute()
     if not res.data:
-        raise HTTPException(status_code=500, detail="No se pudo guardar el movimiento contable.")
-    return {"ok": True, "movimiento": res.data[0]}
+        raise HTTPException(status_code=500, detail="No se pudo guardar el movimiento en Supabase.")
 
+    return {"ok": True, "movimiento": res.data[0]}
 
 @app.delete("/contabilidad/{movimiento_id}")
 def eliminar_movimiento_contable(movimiento_id: int):

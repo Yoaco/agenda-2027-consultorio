@@ -507,46 +507,62 @@ document.getElementById("formHistoriaClinica").addEventListener("submit", async 
 
 document.getElementById("btnAgregarMovimiento").addEventListener("click", async () => {
   if (!historiaActualId) {
-    mostrarEstadoContabilidad("Primero guardá la historia clínica del paciente.", true);
+    mostrarEstadoContabilidad("Primero guardá la historia clínica del paciente para habilitar su cuenta corriente.", true);
     return;
   }
 
   const fecha = document.getElementById("conta_fecha").value;
-  const practica = document.getElementById("conta_practica").value.trim();
+  const practica_realizada = document.getElementById("conta_practica").value.trim();
   const haber = parseFloat(document.getElementById("conta_haber").value || "0") || 0;
   const debe = parseFloat(document.getElementById("conta_debe").value || "0") || 0;
-  const esHistorico = document.getElementById("conta_es_historico")?.checked || false;
+  const es_historico = Boolean(document.getElementById("conta_es_historico")?.checked);
 
-  if (!fecha) {
-    mostrarEstadoContabilidad("Seleccioná una fecha para el movimiento.", true);
+  if (!fecha || !practica_realizada) {
+    mostrarEstadoContabilidad("Completá la fecha y la práctica realizada.", true);
     return;
   }
-  if (!practica) {
-    mostrarEstadoContabilidad("Completá la práctica realizada.", true);
+
+  if (haber < 0 || debe < 0 || (haber === 0 && debe === 0)) {
+    mostrarEstadoContabilidad("Ingresá un monto mayor a 0 en Haber o en Debe.", true);
     return;
   }
+
+  mostrarEstadoContabilidad("Guardando movimiento...");
+
+  const payload = {
+    fecha,
+    practica_realizada,
+    haber,
+    debe,
+    es_historico,
+  };
 
   try {
     const res = await fetch(`${getApiUrl()}/historias-clinicas/${historiaActualId}/contabilidad`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        fecha,
-        practica_realizada: practica,
-        haber,
-        debe,
-      }),
+      body: JSON.stringify(payload),
     });
-    const data = await res.json();
+
+    let data = {};
+    try {
+      data = await res.json();
+    } catch (_) {
+      data = {};
+    }
+
     if (!res.ok) {
-      mostrarEstadoContabilidad(data.detail || "No se pudo guardar el movimiento.", true);
+      mostrarEstadoContabilidad(data.detail || `Error al guardar (HTTP ${res.status}).`, true);
       return;
     }
 
     document.getElementById("conta_practica").value = "";
     document.getElementById("conta_haber").value = "";
     document.getElementById("conta_debe").value = "";
-    mostrarEstadoContabilidad("Movimiento registrado.");
+    const chkHist = document.getElementById("conta_es_historico");
+    if (chkHist) chkHist.checked = false;
+
+    mostrarEstadoContabilidad("Movimiento agregado correctamente.");
     await cargarContabilidadPaciente(historiaActualId);
   } catch (err) {
     mostrarEstadoContabilidad("Error de conexión al guardar el movimiento.", true);
