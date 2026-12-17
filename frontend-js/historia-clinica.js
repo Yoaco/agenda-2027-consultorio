@@ -49,6 +49,15 @@ let estadoSeleccionado = "realizado"; // "realizado" (rojo) | "pendiente" (azul)
 let herramientaSeleccionada = "cara";   // "cara" | "endodoncia" | "implante" | "corona" | "sellador" | "extraccion"
 let estadoOdontograma = {};           // { "18": { caras: { top: "realizado" }, pieza: { tipo: "corona", estado: "pendiente" } } }
 
+function escapeHtml(texto) {
+  return String(texto ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function getApiUrl() {
   return localStorage.getItem(STORAGE_KEY_API) || "https://agenda-odontologia.onrender.com";
 }
